@@ -1,11 +1,11 @@
 {
   "name": "@pinkaphant/create-kolmo",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Scaffold a new @pinkaphant/kolmo + @khr3/core + @khr3/roads + @khr3/c12 3D physics game in one command",
   "license": "MIT",
   "type": "module",
   "bin": {
-    "create-kolmo": "./bin/create-kolmo.mjs"
+    "create-kolmo": "bin/create-kolmo.mjs"
   },
   "files": [
     "bin",
