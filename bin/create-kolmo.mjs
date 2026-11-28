@@ -50,7 +50,7 @@ const pkgJson = {
   dependencies: {
     "@dimforge/rapier3d-compat": "0.19.2",
     "@khr3/c12": "^0.3.12",
-    "@khr3/core": "^0.2.14",
+    "@khr3/core": "^0.2.15",
     "@khr3/roads": "^0.1.1",
     "@pinkaphant/ecctrl": "2.0.4-beta.5",
     "@pinkaphant/kolmo": "^0.5.5",
@@ -189,23 +189,25 @@ export default function App() {
   }, []);
 
   return (
-    <Game skybox="day">
-      <Terrain heights={heights} segments={128} size={[320, 320]} />
-      <Vehicle id="r34" src={\`\${VAULT}/cars/nissan_skyline_r34.glb\`} position={startPos} />
-      <Prop src={\`\${VAULT}/city/door_hinged_single_900x2100.glb\`} position={lotPos} fixed />
-      <Actor ref={actorRef} position={[startPos[0] - 3.2, startPos[1] + 0.8, startPos[2]]} />
-      <Toolgun
-        src={\`\${VAULT}/weapons/kolmogorov_pistol.glb\`}
-        actorRef={actorRef}
-        defaultArmedAsset={{
-          id: "supra",
-          name: "Supra A80",
-          src: \`\${VAULT}/cars/toyota_supra_a80.glb\`,
-          kind: "vehicle",
-        }}
-      />
+    <>
+      <Game skybox="day">
+        <Terrain heights={heights} segments={128} size={[320, 320]} />
+        <Vehicle id="r34" src={\`\${VAULT}/cars/nissan_skyline_r34.glb\`} position={startPos} />
+        <Prop src={\`\${VAULT}/city/door_hinged_single_900x2100.glb\`} position={lotPos} fixed />
+        <Actor ref={actorRef} position={[startPos[0] - 3.2, startPos[1] + 0.8, startPos[2]]} />
+        <Toolgun
+          src={\`\${VAULT}/weapons/kolmogorov_pistol.glb\`}
+          actorRef={actorRef}
+          defaultArmedAsset={{
+            id: "supra",
+            name: "Supra A80",
+            src: \`\${VAULT}/cars/toyota_supra_a80.glb\`,
+            kind: "vehicle",
+          }}
+        />
+      </Game>
       <Hud />
-    </Game>
+    </>
   );
 }
 `,
