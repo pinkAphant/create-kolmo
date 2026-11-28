@@ -53,7 +53,7 @@ const pkgJson = {
     "@khr3/core": "^0.2.15",
     "@khr3/roads": "^0.1.1",
     "@pinkaphant/ecctrl": "2.0.4-beta.5",
-    "@pinkaphant/kolmo": "^0.5.5",
+    "@pinkaphant/kolmo": "^0.5.6",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.6.1",
     "@react-three/rapier": "^2.2.0",
