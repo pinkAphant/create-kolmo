@@ -6,19 +6,33 @@ import { spawnSync } from "node:child_process";
 const args = process.argv.slice(2);
 let targetArg = "";
 let skipInstall = false;
+let template = "road";
 
-for (const a of args) {
+for (let i = 0; i < args.length; i++) {
+  const a = args[i];
   if (a === "--no-install" || a === "--skip-install") {
     skipInstall = true;
+  } else if (a === "--template") {
+    template = args[++i] || "";
+  } else if (a.startsWith("--template=")) {
+    template = a.slice("--template=".length);
   } else if (a === "-h" || a === "--help") {
     console.log(
-      "Usage: npm create @pinkaphant/kolmo@latest <project-dir> [--no-install]\n" +
-      "   or: npx @pinkaphant/create-kolmo@latest <project-dir> [--no-install]",
+      "Usage: npm create @pinkaphant/kolmo@latest <project-dir> [--template road|longline] [--no-install]\n" +
+      "   or: npx @pinkaphant/create-kolmo@latest <project-dir> [--template road|longline] [--no-install]",
     );
     process.exit(0);
   } else if (!a.startsWith("-") && !targetArg) {
     targetArg = a;
+  } else {
+    console.error(`Error: Unknown argument "${a}".`);
+    process.exit(1);
   }
+}
+
+if (template !== "road" && template !== "longline") {
+  console.error(`Error: Unknown template "${template}". Available templates: road, longline.`);
+  process.exit(1);
 }
 
 const dirName = targetArg || "kolmo-game";
@@ -32,6 +46,33 @@ const pkgName = path
 if (fs.existsSync(root) && fs.readdirSync(root).length > 0) {
   console.error(`Error: Target directory "${root}" already exists and is not empty.`);
   process.exit(1);
+}
+
+function finishProject() {
+  console.log(`\nScaffolded Kolmo ${template} project in ${root}`);
+
+  if (!skipInstall) {
+    console.log("Installing dependencies with npm...");
+    const res = spawnSync("npm", ["install"], { cwd: root, stdio: "inherit", shell: process.platform === "win32" });
+    if (res.status !== 0) {
+      console.error("\nnpm install exited with an error. Run `npm install` inside the project directory.");
+      process.exit(res.status ?? 1);
+    }
+  }
+
+  console.log(`\nReady! Next steps:\n  cd ${dirName}\n  npm run dev\n`);
+}
+
+if (template === "longline") {
+  const templateRoot = path.resolve(import.meta.dirname, "../templates/longline");
+  fs.cpSync(templateRoot, root, { recursive: true });
+  const templatePkgPath = path.join(root, "package.json");
+  const templatePkg = JSON.parse(fs.readFileSync(templatePkgPath, "utf8"));
+  templatePkg.name = pkgName;
+  fs.writeFileSync(templatePkgPath, JSON.stringify(templatePkg, null, 2) + "\n");
+  fs.writeFileSync(path.join(root, ".gitignore"), "node_modules/\ndist/\n.DS_Store\n*.local\n");
+  finishProject();
+  process.exit(0);
 }
 
 fs.mkdirSync(path.join(root, "src"), { recursive: true });
@@ -227,19 +268,4 @@ createRoot(document.getElementById("root")!).render(
 `,
 );
 
-console.log(`\nScaffolded Kolmo project in ${root}`);
-
-if (!skipInstall) {
-  console.log("Installing dependencies with npm...");
-  const res = spawnSync("npm", ["install"], { cwd: root, stdio: "inherit", shell: process.platform === "win32" });
-  if (res.status !== 0) {
-    console.error("\nnpm install exited with an error. Run `npm install` inside the project directory.");
-    process.exit(res.status ?? 1);
-  }
-}
-
-console.log(`
-Ready! Next steps:
-  cd ${dirName}
-  npm run dev
-`);
+finishProject();

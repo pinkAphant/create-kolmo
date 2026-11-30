@@ -1,15 +1,25 @@
 # `@pinkaphant/create-kolmo`
 
-Scaffold a new `@pinkaphant/kolmo` + `@khr3/core` + `@khr3/roads` + `@khr3/c12` 3D physics game in one command — pre-wired with `KOLMO_SINGLETON_DEDUPE`, exact Rapier 0.19 + Ecctrl peer versions, and `<React.StrictMode>`.
+Scaffold a playable Kolmo game with React, TypeScript, Vite, and Rapier.
+
+## Nautical towing game
 
 ```bash
-npm create @pinkaphant/kolmo@latest my-game
-cd my-game
+npx @pinkaphant/create-kolmo@latest my-longline-game --template longline
+cd my-longline-game
 npm run dev
 ```
 
-Or via `npx`:
+Longline includes the complete deterministic sea simulation, boat controls, tow line, collectible crates, radar, camera modes, and HUD. **WASD** or the **arrow keys** steer the boat.
+
+## Road and vehicle sandbox
 
 ```bash
-npx @pinkaphant/create-kolmo@latest my-game
+npx @pinkaphant/create-kolmo@latest my-road-game
+cd my-road-game
+npm run dev
 ```
+
+The default road template includes a road heightfield, vehicle, on-foot controller, and toolgun. **WASD** moves, **Shift** runs, **F** boards, and **Space** jumps.
+
+Add `--no-install` to either command to skip dependency installation.

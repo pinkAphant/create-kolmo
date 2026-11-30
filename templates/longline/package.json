@@ -1,0 +1,38 @@
+{
+  "name": "longline-game",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --import tsx --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.19.2",
+    "@pinkaphant/ecctrl": "2.0.4-beta.6",
+    "@pinkaphant/kolmo": "^0.10.0",
+    "@react-three/fiber": "^9.6.1",
+    "@react-three/rapier": "^2.2.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "three": "0.184.0"
+  },
+  "overrides": {
+    "@dimforge/rapier3d-compat": "0.19.2",
+    "@pinkaphant/ecctrl": "2.0.4-beta.6",
+    "three": "0.184.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.2.16",
+    "@types/react-dom": "^19.2.3",
+    "@types/three": "0.184.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.0"
+  }
+}

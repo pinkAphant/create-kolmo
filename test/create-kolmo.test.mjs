@@ -31,3 +31,36 @@ test("scaffolds a complete Kolmo Vite + React 19 + TypeScript project with KOLMO
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+
+test("copies the complete Longline game when --template longline is requested", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "create-kolmo-longline-test-"));
+  const target = path.join(tmp, "anonymous-sea-game");
+  try {
+    const res = spawnSync(process.execPath, [binPath, target, "--template", "longline", "--no-install"], { encoding: "utf8" });
+    assert.equal(res.status, 0, res.stderr);
+    const pkg = JSON.parse(fs.readFileSync(path.join(target, "package.json"), "utf8"));
+    assert.equal(pkg.name, "anonymous-sea-game");
+    assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.10.0");
+    assert.equal(pkg.dependencies["@khr3/roads"], undefined);
+    const app = fs.readFileSync(path.join(target, "src/App.tsx"), "utf8");
+    assert.match(app, /Longline needs WebGL/);
+    assert.ok(fs.existsSync(path.join(target, "src/game/simulation.ts")));
+    assert.ok(fs.existsSync(path.join(target, "src/components/Ocean.tsx")));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("rejects unknown templates instead of silently generating the road demo", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "create-kolmo-unknown-test-"));
+  const target = path.join(tmp, "not-created");
+  try {
+    const res = spawnSync(process.execPath, [binPath, target, "--template", "unknown", "--no-install"], { encoding: "utf8" });
+    assert.equal(res.status, 1);
+    assert.match(res.stderr, /Unknown template/);
+    assert.equal(fs.existsSync(target), false);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
