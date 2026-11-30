@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import type { WaveField } from "@pinkaphant/kolmo/water";
 
-/** The colours of the scene: the sea fades into the horizon colour, and the sky is that colour at the horizon. */
+/** Clear, saturated scene colours. The horizon stays crisp instead of dissolving into fog. */
 export const PALETTE = {
-    deep: "#0a3a5c",
-    shallow: "#2f9fb3",
+    deep: "#062f4d",
+    shallow: "#1597a6",
     horizon: "#b9dbea",
     zenith: "#4f93c9",
     foam: "#f2f8fb",
@@ -13,8 +13,8 @@ export const PALETTE = {
 /** Where the sun is: a unit vector toward it. */
 export const SUN = new THREE.Vector3(-0.45, 0.62, -0.64).normalize();
 
-/** The sea mesh: a square that follows the boat, with a vertex every `size / segments` metres. */
-export const OCEAN = { size: 220, segments: 300, fogNear: 55, fogFar: 105 } as const;
+/** Broad, readable triangles: the rendering grid, not the physics grid. */
+export const OCEAN = { size: 220, segments: 110 } as const;
 
 const vertex = /* glsl */ `
 uniform float uTime;
@@ -23,37 +23,19 @@ uniform float uLevel;
 uniform vec4 uDirKW[WAVE_COUNT];
 uniform vec4 uAmp[WAVE_COUNT];
 varying vec3 vWorld;
-varying vec3 vNormal;
 
-// The same Gerstner sum as WaveField.displace in @pinkaphant/kolmo/water, on the arrays of WaveField.toUniforms():
-// uDirKW is (Dx, Dz, k, omega) per wave and uAmp is (A, s, phase, q) per wave. The normal is the field's exact one.
+// The exact same Gerstner displacement as WaveField.displace. Only the shading is faceted.
 void main() {
     vec2 rest = position.xz + uOrigin;
     vec3 p = vec3(rest.x, uLevel, rest.y);
-    float a = 1.0;
-    float b = 1.0;
-    float c = 0.0;
-    float gp = 0.0;
-    float gq = 0.0;
     for (int i = 0; i < WAVE_COUNT; i++) {
         vec4 d = uDirKW[i];
         vec4 w = uAmp[i];
         float theta = d.z * (d.x * rest.x + d.y * rest.y) - d.w * uTime + w.z;
-        float s = sin(theta);
-        float co = cos(theta);
-        p.x += w.w * d.x * co;
-        p.z += w.w * d.y * co;
-        p.y += w.x * s;
-        float ss = w.y * s;
-        a -= ss * d.x * d.x;
-        b -= ss * d.y * d.y;
-        c -= ss * d.x * d.y;
-        float ak = w.x * d.z * co;
-        gp += ak * d.x;
-        gq += ak * d.y;
+        p.x += w.w * d.x * cos(theta);
+        p.z += w.w * d.y * cos(theta);
+        p.y += w.x * sin(theta);
     }
-    float det = a * b - c * c;
-    vNormal = normalize(vec3(gq * c - b * gp, det, c * gp - gq * a));
     vWorld = p;
     gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }
@@ -62,29 +44,24 @@ void main() {
 const fragment = /* glsl */ `
 uniform vec3 uDeep;
 uniform vec3 uShallow;
-uniform vec3 uHorizon;
 uniform vec3 uFoam;
 uniform vec3 uSun;
 uniform float uLevel;
 uniform float uCrest;
 uniform float uFoamAmount;
-uniform float uFogNear;
-uniform float uFogFar;
 varying vec3 vWorld;
-varying vec3 vNormal;
 
 void main() {
-    vec3 n = normalize(vNormal);
-    vec3 v = normalize(cameraPosition - vWorld);
-    float fresnel = pow(1.0 - max(dot(n, v), 0.0), 4.0);
+    // One face normal per triangle. No interpolated normals, Fresnel, specular, or atmospheric smoothing.
+    vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+    if (n.y < 0.0) n = -n;
     float lift = clamp((vWorld.y - uLevel) / max(uCrest, 0.05) * 0.5 + 0.5, 0.0, 1.0);
     float diffuse = max(dot(n, uSun), 0.0);
-    vec3 col = mix(uDeep, uShallow, clamp(lift * 0.5 + diffuse * 0.45, 0.0, 1.0));
-    col = mix(col, uHorizon, fresnel * 0.7);
-    vec3 h = normalize(uSun + v);
-    col += vec3(1.0, 0.95, 0.85) * pow(max(dot(n, h), 0.0), 140.0) * 0.7;
-    col = mix(col, uFoam, smoothstep(0.78, 0.98, lift) * uFoamAmount);
-    col = mix(col, uHorizon, smoothstep(uFogNear, uFogFar, distance(cameraPosition, vWorld)));
+    float heightBand = floor(lift * 4.0) / 3.0;
+    float lightBand = floor(diffuse * 3.0) / 2.0;
+    vec3 col = mix(uDeep, uShallow, clamp(heightBand * 0.65 + lightBand * 0.25, 0.0, 1.0));
+    float foam = step(0.88, lift) * step(0.35, diffuse) * uFoamAmount;
+    col = mix(col, uFoam, foam);
     gl_FragColor = vec4(col, 1.0);
     #include <colorspace_fragment>
 }
@@ -109,11 +86,8 @@ export function createOceanMaterial(field: WaveField, foam: number): THREE.Shade
         uFoamAmount: { value: foam },
         uDeep: { value: new THREE.Color(PALETTE.deep) },
         uShallow: { value: new THREE.Color(PALETTE.shallow) },
-        uHorizon: { value: new THREE.Color(PALETTE.horizon) },
         uFoam: { value: new THREE.Color(PALETTE.foam) },
         uSun: { value: SUN },
-        uFogNear: { value: OCEAN.fogNear },
-        uFogFar: { value: OCEAN.fogFar },
     };
     return new THREE.ShaderMaterial({
         vertexShader: vertex,
