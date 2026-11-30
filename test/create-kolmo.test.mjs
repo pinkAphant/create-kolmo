@@ -17,7 +17,7 @@ test("scaffolds a complete Kolmo Vite + React 19 + TypeScript project with KOLMO
     const pkg = JSON.parse(fs.readFileSync(path.join(target, "package.json"), "utf8"));
     assert.equal(pkg.name, "my-road-game");
     assert.equal(pkg.dependencies["@dimforge/rapier3d-compat"], "0.19.2");
-    assert.equal(pkg.dependencies["@pinkaphant/ecctrl"], "2.0.4-beta.5");
+    assert.equal(pkg.dependencies["@pinkaphant/ecctrl"], "2.0.4-beta.6");
     assert.ok(pkg.dependencies["@pinkaphant/kolmo"]);
     assert.ok(pkg.dependencies["@khr3/core"]);
     assert.ok(pkg.dependencies["@khr3/roads"]);
