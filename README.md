@@ -2,15 +2,31 @@
 
 Scaffold a playable Kolmo game with React, TypeScript, Vite, and Rapier.
 
-## Nautical towing game
+## Longline, the tugboat
 
 ```bash
-npx @pinkaphant/create-kolmo@latest my-longline-game --template longline
+npm create @pinkaphant/kolmo@latest my-longline-game -- --template longline
 cd my-longline-game
 npm run dev
 ```
 
-Longline includes the complete deterministic sea simulation, boat controls, tow line, collectible crates, radar, camera modes, and HUD. **WASD** or the **arrow keys** steer the boat.
+Longline is the water demo: sea, boat, tow line, crates, radar, HUD. **WASD** or the arrow keys steer the boat. It stays that game.
+
+## Lonedrive
+
+```bash
+npm create @pinkaphant/kolmo@latest my-drive -- --template lonedrive
+```
+
+A long seeded road and one car. Respectful spoof of The Long Drive. Not the tugboat.
+
+## Dust
+
+```bash
+npm create @pinkaphant/kolmo@latest my-dust -- --template dust
+```
+
+An island, a body, and a scrap car. Facepunch Rust in spirit. **WASD** walks. **E** or **F** boards.
 
 ## Road and vehicle sandbox
 
