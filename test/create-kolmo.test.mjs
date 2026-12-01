@@ -27,7 +27,8 @@ test("scaffolds the default road Vite + React 19 + TypeScript project with KOLMO
 
     const viteCfg = fs.readFileSync(path.join(target, "vite.config.ts"), "utf8");
     assert.ok(viteCfg.includes("KOLMO_SINGLETON_DEDUPE"));
-    assert.ok(fs.existsSync(path.join(target, "src/App.tsx")));
+    const app = fs.readFileSync(path.join(target, "src/App.tsx"), "utf8");
+    assert.match(app, /size=\{\[384, 384\]\}/);
     assert.ok(fs.existsSync(path.join(target, "src/main.tsx")));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -67,6 +68,8 @@ test("scaffolds lonedrive with streamed 8 km road sectors and @react-three/drei"
     assert.ok(pkg.dependencies["@khr3/roads"]);
     const app = fs.readFileSync(path.join(target, "src/App.tsx"), "utf8");
     assert.match(app, /StreamedHighwayTerrain/);
+    assert.match(app, /const CHUNK_SIZE = 288;/);
+    assert.match(app, /const CHUNK_SEGMENTS = 96;/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -83,6 +86,8 @@ test("scaffolds dust with island sea, outpost props, and @react-three/drei", () 
     assert.ok(pkg.dependencies["@react-three/drei"]);
     const app = fs.readFileSync(path.join(target, "src/App.tsx"), "utf8");
     assert.match(app, /IslandSea/);
+    assert.match(app, /const SEA_SIZE = 576;/);
+    assert.match(app, /size=\{\[384, 384\]\}/);
     assert.match(app, /gas-canopy-roof\.glb/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

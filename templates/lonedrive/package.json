@@ -2,7 +2,7 @@
   "name": "lonedrive",
   "version": "0.1.0",
   "private": true,
-  "description": "Lonedrive: an 8 km streamed desert highway, roadside gas stops, and one car on @pinkaphant/kolmo.",
+  "description": "Lonedrive: an 8.1 km streamed desert highway on a 3 m grid, roadside gas stops, and one car on @pinkaphant/kolmo.",
   "type": "module",
   "scripts": {
     "dev": "vite",

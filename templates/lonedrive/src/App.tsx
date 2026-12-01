@@ -19,7 +19,7 @@ import {
 } from "@khr3/roads";
 
 const VAULT = "https://khr3.optimuspi.workers.dev/assets";
-const CHUNK_SIZE = 320;
+const CHUNK_SIZE = 288;
 const CHUNK_SEGMENTS = 96;
 
 function StreamedHighwayTerrain({ land, initialPos }: { land: RoadTerrain; initialPos: [number, number, number] }) {
@@ -80,30 +80,30 @@ export default function App() {
   const actorRef = useRef<EcctrlHandle>(null);
   const world = useMemo(() => {
     const road = growRoad(14, {
-      length: 8000,
-      halfWidth: 3.6,
-      controlSpacing: 80,
+      length: 8100,
+      halfWidth: 4.5,
+      controlSpacing: 78,
       maxTurn: 0.16,
       maxGrade: 0.05,
-      hilliness: 22,
-      start: [0, 2, 0],
+      hilliness: 21,
+      start: [0, 3, 0],
     });
     const land = makeTerrain(14, road, {
-      amplitude: 16,
-      noise: { wavelength: 220, octaves: 4, gain: 0.5, lacunarity: 2 },
+      amplitude: 15,
+      noise: { wavelength: 216, octaves: 4, gain: 0.5, lacunarity: 2 },
       maxSlope: 0.45,
-      minShoulder: 8,
+      minShoulder: 9,
       verge: 3,
     });
-    const at = road.at(40).pos;
-    const stops = frontage(road, { spacing: 1100, setback: 10 }).slice(0, 6);
+    const at = road.at(36).pos;
+    const stops = frontage(road, { spacing: 1080, setback: 9 }).slice(0, 6);
     return {
       land,
       car: [at[0], at[1], at[2]] as [number, number, number],
       stops: stops.map((lot, idx) => ({
         key: `stop-${idx}`,
         canopy: [lot.front[0], lot.groundY, lot.front[2]] as [number, number, number],
-        sign: [lot.front[0] + lot.facing[0] * 4, lot.groundY, lot.front[2] + lot.facing[2] * 4] as [number, number, number],
+        sign: [lot.front[0] + lot.facing[0] * 3, lot.groundY, lot.front[2] + lot.facing[2] * 3] as [number, number, number],
       })),
     };
   }, []);
@@ -119,7 +119,7 @@ export default function App() {
           <Prop key={`${stop.key}-sign`} id={`${stop.key}-sign`} src={`${VAULT}/city/neon-petro-sign.glb`} position={stop.sign} fixed />
         ))}
         <Vehicle id="beater" label="Beater" src={`${VAULT}/cars/kolmogorov_hatchback.glb`} position={world.car} />
-        <Actor ref={actorRef} position={[world.car[0] + 2.4, world.car[1] + ACTOR_GROUND_CLEARANCE, world.car[2]]} />
+        <Actor ref={actorRef} position={[world.car[0] + 3, world.car[1] + ACTOR_GROUND_CLEARANCE, world.car[2]]} />
       </Game>
       <Hud />
     </>

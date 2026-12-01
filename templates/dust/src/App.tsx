@@ -17,7 +17,7 @@ import { usePhysicsClock } from "@pinkaphant/kolmo/water/react";
 import { sampleRapierHeightfield } from "@khr3/core";
 
 const VAULT = "https://khr3.optimuspi.workers.dev/assets";
-const SEA_SIZE = 440;
+const SEA_SIZE = 576;
 const SEA_SEGMENTS = 96;
 const SUN = new THREE.Vector3(40, 60, 24).normalize();
 
@@ -127,19 +127,19 @@ function IslandSea() {
 export default function App() {
   const actorRef = useRef<EcctrlHandle>(null);
   const world = useMemo(() => {
-    const heights = sampleRapierHeightfield(islandHeight, -160, -160, 320, 320, 128);
-    const actor: [number, number, number] = [0, islandHeight(0, 8) + ACTOR_GROUND_CLEARANCE, 8];
-    const car: [number, number, number] = [8, islandHeight(8, -6), -6];
-    const outpost: [number, number, number] = [-10, islandHeight(-10, 6), 6];
-    const pump: [number, number, number] = [-10, islandHeight(-10, 2), 2];
-    const cache: [number, number, number] = [14, islandHeight(14, 18), 18];
+    const heights = sampleRapierHeightfield(islandHeight, -192, -192, 384, 384, 128);
+    const actor: [number, number, number] = [0, islandHeight(0, 9) + ACTOR_GROUND_CLEARANCE, 9];
+    const car: [number, number, number] = [9, islandHeight(9, -6), -6];
+    const outpost: [number, number, number] = [-12, islandHeight(-12, 6), 6];
+    const pump: [number, number, number] = [-12, islandHeight(-12, 0), 0];
+    const cache: [number, number, number] = [15, islandHeight(15, 18), 18];
     return { heights, actor, car, outpost, pump, cache };
   }, []);
 
   return (
     <>
       <Game skybox="day">
-        <Terrain heights={world.heights} segments={128} size={[320, 320]} />
+        <Terrain heights={world.heights} segments={128} size={[384, 384]} />
         <IslandSea />
         <Actor ref={actorRef} position={world.actor} />
         <Vehicle id="scrap" label="Scrap Hatchback" src={`${VAULT}/cars/kolmogorov_hatchback.glb`} position={world.car} />
