@@ -56,10 +56,12 @@ void main() {
   if (n.y < 0.0) n = -n;
   float lift = clamp((vWorld.y - uLevel) / max(uCrest, 0.05) * 0.5 + 0.5, 0.0, 1.0);
   float diffuse = max(dot(n, uSun), 0.0);
-  vec3 col = mix(vec3(0.03, 0.20, 0.31), vec3(0.09, 0.54, 0.61), clamp(lift * 0.65 + diffuse * 0.28, 0.0, 1.0));
-  float foam = smoothstep(0.82, 0.96, lift) * smoothstep(0.25, 0.55, diffuse) * 0.65;
-  col = mix(col, vec3(0.93, 0.97, 0.99), foam);
-  gl_FragColor = vec4(col, 0.92);
+  float heightBand = floor(lift * 4.0) / 3.0;
+  float lightBand = floor(diffuse * 3.0) / 2.0;
+  vec3 col = mix(vec3(0.024, 0.184, 0.302), vec3(0.082, 0.592, 0.651), clamp(heightBand * 0.65 + lightBand * 0.25, 0.0, 1.0));
+  float foam = step(0.88, lift) * step(0.35, diffuse);
+  col = mix(col, vec3(0.949, 0.973, 0.984), foam);
+  gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }
 `;
@@ -83,7 +85,6 @@ function IslandSea() {
     const mat = new THREE.ShaderMaterial({
       vertexShader: SEA_VERT,
       fragmentShader: SEA_FRAG,
-      transparent: true,
       uniforms: {
         uTime: { value: 0 },
         uOrigin: { value: new THREE.Vector2(0, 0) },
