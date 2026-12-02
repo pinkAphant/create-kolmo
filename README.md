@@ -36,6 +36,6 @@ cd my-road-game
 npm run dev
 ```
 
-The default road template includes a road heightfield, vehicle, on-foot controller, and toolgun. **WASD** moves, **Shift** runs, **F** boards, and **Space** jumps.
+The default road template generates a seeded `@khr3/roads` continuous spline (`<RoadRibbon>`), grades a `384 m` terrain pad, places a cyclotomic `@khr3/c12` `planSettlement` village (`<Settlement>` with Rapier revolute-hinged doors), and mounts a vehicle, on-foot controller, toolgun, HUD, and `<Radar>`. **WASD** moves, **Shift** runs, **E** or **F** boards, **R** uprights, **T** or right-click spawns from the toolgun, and **Space** jumps.
 
 Add `--no-install` to either command to skip dependency installation.

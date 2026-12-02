@@ -7,6 +7,7 @@ import {
   Game,
   Hud,
   Prop,
+  Radar,
   Terrain,
   Toolgun,
   Vehicle,
@@ -159,6 +160,7 @@ export default function App() {
         />
       </Game>
       <Hud />
+      <Radar spec={{ range: 96, headingUp: true }} />
     </>
   );
 }

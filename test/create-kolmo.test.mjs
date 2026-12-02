@@ -18,17 +18,21 @@ test("scaffolds the default road Vite + React 19 + TypeScript project with KOLMO
     assert.equal(pkg.name, "my-road-game");
     assert.equal(pkg.dependencies["@dimforge/rapier3d-compat"], "0.19.2");
     assert.equal(pkg.dependencies["@pinkaphant/ecctrl"], "2.0.4-beta.9");
-    assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.10.0");
+    assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.11.0");
     assert.ok(pkg.dependencies["@react-three/drei"]);
     assert.ok(pkg.dependencies["@khr3/core"]);
-    assert.ok(pkg.dependencies["@khr3/roads"]);
-    assert.ok(pkg.dependencies["@khr3/c12"]);
+    assert.equal(pkg.dependencies["@khr3/roads"], "^0.1.2");
+    assert.equal(pkg.dependencies["@khr3/c12"], "^0.4.0");
     assert.ok(pkg.dependencies["koota"]);
 
     const viteCfg = fs.readFileSync(path.join(target, "vite.config.ts"), "utf8");
     assert.ok(viteCfg.includes("KOLMO_SINGLETON_DEDUPE"));
     const app = fs.readFileSync(path.join(target, "src/App.tsx"), "utf8");
     assert.match(app, /size=\{\[384, 384\]\}/);
+    assert.match(app, /<RoadRibbon/);
+    assert.match(app, /<Settlement/);
+    assert.match(app, /planSettlement/);
+    assert.match(app, /<Radar/);
     assert.ok(fs.existsSync(path.join(target, "src/main.tsx")));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -43,7 +47,7 @@ test("copies the complete Longline game when --template longline is requested", 
     assert.equal(res.status, 0, res.stderr);
     const pkg = JSON.parse(fs.readFileSync(path.join(target, "package.json"), "utf8"));
     assert.equal(pkg.name, "anonymous-sea-game");
-    assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.10.0");
+    assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.11.0");
     assert.equal(pkg.dependencies["@pinkaphant/ecctrl"], "2.0.4-beta.9");
     assert.equal(pkg.dependencies["@khr3/roads"], undefined);
     const app = fs.readFileSync(path.join(target, "src/App.tsx"), "utf8");
@@ -68,6 +72,8 @@ test("scaffolds lonedrive with streamed 8 km road sectors and @react-three/drei"
     assert.ok(pkg.dependencies["@khr3/roads"]);
     const app = fs.readFileSync(path.join(target, "src/App.tsx"), "utf8");
     assert.match(app, /StreamedHighwayTerrain/);
+    assert.match(app, /<RoadRibbon/);
+    assert.match(app, /<Radar/);
     assert.match(app, /const CHUNK_SIZE = 288;/);
     assert.match(app, /const CHUNK_SEGMENTS = 96;/);
   } finally {

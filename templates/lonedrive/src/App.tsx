@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
   ACTOR_GROUND_CLEARANCE,
@@ -6,8 +6,11 @@ import {
   Game,
   Hud,
   Prop,
+  Radar,
+  RoadRibbon,
   Terrain,
   Vehicle,
+  radarRoadFromSpline,
   type EcctrlHandle,
 } from "@pinkaphant/kolmo";
 import {
@@ -24,6 +27,7 @@ const CHUNK_SEGMENTS = 96;
 
 function StreamedHighwayTerrain({ land, initialPos }: { land: RoadTerrain; initialPos: [number, number, number] }) {
   const cacheRef = useRef<Map<string, Float32Array>>(new Map());
+  const camXZRef = useRef<[number, number]>([initialPos[0], initialPos[2]]);
   const [sector, setSector] = useState<[number, number]>(() => [
     Math.floor(initialPos[0] / CHUNK_SIZE),
     Math.floor(initialPos[2] / CHUNK_SIZE),
@@ -31,13 +35,21 @@ function StreamedHighwayTerrain({ land, initialPos }: { land: RoadTerrain; initi
   const sectorRef = useRef(sector);
 
   useFrame((state) => {
-    const cx = Math.floor(state.camera.position.x / CHUNK_SIZE);
-    const cz = Math.floor(state.camera.position.z / CHUNK_SIZE);
-    if (cx !== sectorRef.current[0] || cz !== sectorRef.current[1]) {
-      sectorRef.current = [cx, cz];
-      setSector([cx, cz]);
-    }
+    camXZRef.current[0] = state.camera.position.x;
+    camXZRef.current[1] = state.camera.position.z;
   });
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const cx = Math.floor(camXZRef.current[0] / CHUNK_SIZE);
+      const cz = Math.floor(camXZRef.current[1] / CHUNK_SIZE);
+      if (cx !== sectorRef.current[0] || cz !== sectorRef.current[1]) {
+        sectorRef.current = [cx, cz];
+        setSector([cx, cz]);
+      }
+    }, 150);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const chunks = useMemo(() => {
     const list: Array<{ key: string; heights: Float32Array; position: [number, number, number] }> = [];
@@ -70,6 +82,7 @@ function StreamedHighwayTerrain({ land, initialPos }: { land: RoadTerrain; initi
           segments={CHUNK_SEGMENTS}
           size={[CHUNK_SIZE, CHUNK_SIZE]}
           position={chunk.position}
+          color="#6e5842"
         />
       ))}
     </>
@@ -97,8 +110,15 @@ export default function App() {
     });
     const at = road.at(36).pos;
     const stops = frontage(road, { spacing: 1080, setback: 9 }).slice(0, 6);
+    const radarSpec = {
+      range: 180,
+      headingUp: true,
+      roads: [radarRoadFromSpline(road, { id: "highway-14", maxStep: 18 })],
+    };
     return {
+      road,
       land,
+      radarSpec,
       car: [at[0], at[1], at[2]] as [number, number, number],
       stops: stops.map((lot, idx) => ({
         key: `stop-${idx}`,
@@ -112,16 +132,18 @@ export default function App() {
     <>
       <Game skybox="dusk">
         <StreamedHighwayTerrain land={world.land} initialPos={world.car} />
+        <RoadRibbon road={world.road} />
         {world.stops.map((stop) => (
           <Prop key={stop.key} id={stop.key} src={`${VAULT}/city/gas-canopy-roof.glb`} position={stop.canopy} fixed />
         ))}
         {world.stops.map((stop) => (
           <Prop key={`${stop.key}-sign`} id={`${stop.key}-sign`} src={`${VAULT}/city/neon-petro-sign.glb`} position={stop.sign} fixed />
         ))}
-        <Vehicle id="beater" label="Beater" src={`${VAULT}/cars/kolmogorov_hatchback.glb`} position={world.car} />
-        <Actor ref={actorRef} position={[world.car[0] + 3, world.car[1] + ACTOR_GROUND_CLEARANCE, world.car[2]]} />
+        <Vehicle id="gt" label="Long-Haul Coupe" src={`${VAULT}/cars/toyota_supra_a80.glb`} position={world.car} />
+        <Actor ref={actorRef} position={[world.car[0] - 3, world.car[1] + ACTOR_GROUND_CLEARANCE, world.car[2]]} />
       </Game>
       <Hud />
+      <Radar spec={world.radarSpec} />
     </>
   );
 }

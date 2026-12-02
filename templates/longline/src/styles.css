@@ -18,7 +18,7 @@ body,
     margin: 0;
     overflow: hidden;
     background: #b9dbea;
-    font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior: none;
 }
@@ -363,12 +363,5 @@ kbd {
     .tally {
         padding-right: 2.8rem;
         font-size: 0.8rem;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .toast,
-    .clock.low {
-        animation: none;
     }
 }
