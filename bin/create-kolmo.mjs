@@ -3,6 +3,18 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 
+const CANONICAL_TEMPLATES = ["road", "tugline", "longline", "dust", "demolition", "evolution"];
+
+const TEMPLATE_DIR = {
+  road: "road",
+  tugline: "tugline",
+  longline: "longline",
+  lonedrive: "longline",
+  dust: "dust",
+  demolition: "demolition",
+  evolution: "evolution",
+};
+
 const args = process.argv.slice(2);
 let targetArg = "";
 let skipInstall = false;
@@ -18,8 +30,8 @@ for (let i = 0; i < args.length; i++) {
     template = a.slice("--template=".length);
   } else if (a === "-h" || a === "--help") {
     console.log(
-      "Usage: npm create @pinkaphant/kolmo@latest <project-dir> [--template road|longline|lonedrive|dust] [--no-install|--skip-install]\n" +
-      "   or: npx @pinkaphant/create-kolmo@latest <project-dir> [--template road|longline|lonedrive|dust] [--no-install|--skip-install]",
+      `Usage: npm create @pinkaphant/kolmo@latest <project-dir> [--template ${CANONICAL_TEMPLATES.join("|")}] [--no-install|--skip-install]\n` +
+      `   or: npx @pinkaphant/create-kolmo@latest <project-dir> [--template ${CANONICAL_TEMPLATES.join("|")}] [--no-install|--skip-install]`,
     );
     process.exit(0);
   } else if (!a.startsWith("-") && !targetArg) {
@@ -30,18 +42,14 @@ for (let i = 0; i < args.length; i++) {
   }
 }
 
-const TEMPLATE_DIR = {
-  road: "road",
-  longline: "longline",
-  lonedrive: "lonedrive",
-  dust: "dust",
-};
-
 if (!Object.hasOwn(TEMPLATE_DIR, template)) {
-  console.error(`Error: Unknown template "${template}". Available templates: ${Object.keys(TEMPLATE_DIR).join(", ")}.`);
+  console.error(
+    `Error: Unknown template "${template}". Available templates: ${CANONICAL_TEMPLATES.join(", ")} (alias: lonedrive -> longline).`,
+  );
   process.exit(1);
 }
 
+const resolvedDir = TEMPLATE_DIR[template];
 const dirName = targetArg || "kolmo-game";
 const root = path.resolve(process.cwd(), dirName);
 const pkgName = path
@@ -55,7 +63,7 @@ if (fs.existsSync(root) && fs.readdirSync(root).length > 0) {
   process.exit(1);
 }
 
-const templateRoot = path.resolve(import.meta.dirname, "../templates", TEMPLATE_DIR[template]);
+const templateRoot = path.resolve(import.meta.dirname, "../templates", resolvedDir);
 fs.cpSync(templateRoot, root, { recursive: true });
 
 const templatePkgPath = path.join(root, "package.json");
@@ -71,7 +79,7 @@ if (fs.existsSync(indexHtmlPath)) {
 
 fs.writeFileSync(path.join(root, ".gitignore"), "node_modules/\ndist/\n.DS_Store\n*.local\n");
 
-console.log(`\nScaffolded Kolmo ${template} project in ${root}`);
+console.log(`\nScaffolded Kolmo ${resolvedDir} project in ${root}`);
 
 if (!skipInstall) {
   console.log("Installing dependencies with npm...");

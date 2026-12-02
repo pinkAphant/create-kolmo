@@ -1,8 +1,9 @@
+import React from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App.js";
-import { game, helm } from "./game/session.js";
-import "./styles.css";
+import App from "./App.js";
 
-const root = document.getElementById("root");
-if (root === null) throw new Error("index.html has no #root");
-createRoot(root).render(<App game={game} helm={helm} />);
+createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+);

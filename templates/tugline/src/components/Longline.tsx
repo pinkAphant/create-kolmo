@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { BallCollider, RigidBody, useRopeJoint, type RapierRigidBody } from "@react-three/rapier";
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import * as THREE from "three";
-import { BOAT, FIXED_DT, LINE } from "../game/constants.js";
+import { BOAT, LINE } from "../game/constants.js";
 import { NO_CONTACT } from "./Boat.js";
 import { useRound } from "./round-context.js";
 
@@ -12,7 +12,7 @@ function Float({ index }: { index: number }) {
     const self = registry.floats[index]!;
     const prev = index === 0 ? registry.boat : registry.floats[index - 1]!;
     const object = useRef<THREE.Object3D>(null);
-    useBuoyancy(self, { surface: sea.surface, clock, timeStep: FIXED_DT });
+    useBuoyancy(self, { surface: sea.surface, clock });
     // the first rope is made fast to the stern, the others to the float before
     useRopeJoint(prev as RefObject<RapierRigidBody>, self as RefObject<RapierRigidBody>, [
         index === 0 ? [BOAT.tow[0], BOAT.tow[1], BOAT.tow[2]] : [0, 0, 0],

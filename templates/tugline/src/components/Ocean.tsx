@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { OCEAN, createOceanGeometry, createOceanMaterial } from "./ocean-material.js";
 import { useRound } from "./round-context.js";
 
@@ -12,8 +12,19 @@ export function Ocean() {
     const { sea, clock, registry } = useRound();
     const material = useMemo(() => createOceanMaterial(sea.field, sea.state.foam), [sea]);
     const geometry = useMemo(() => createOceanGeometry(), []);
-    useEffect(() => () => material.dispose(), [material]);
-    useEffect(() => () => geometry.dispose(), [geometry]);
+    const mountsRef = useRef(0);
+    useEffect(() => {
+        mountsRef.current += 1;
+        return () => {
+            mountsRef.current -= 1;
+            queueMicrotask(() => {
+                if (mountsRef.current === 0) {
+                    material.dispose();
+                    geometry.dispose();
+                }
+            });
+        };
+    }, [material, geometry]);
     useFrame(() => {
         const boat = registry.boat.current;
         const cell = OCEAN.size / OCEAN.segments;

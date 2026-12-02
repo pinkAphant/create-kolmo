@@ -1,6 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
-import * as THREE from "three";
-import { useFrame } from "@react-three/fiber";
+import { useMemo, useRef } from "react";
 import {
   ACTOR_GROUND_CLEARANCE,
   Actor,
@@ -8,146 +6,132 @@ import {
   Hud,
   Prop,
   Radar,
+  RoadRibbon,
+  Settlement,
   Terrain,
   Toolgun,
   Vehicle,
+  Water,
+  computeSurfaceSpawnPose,
+  radarFootprintsFromBatches,
+  radarRoadFromSpline,
+  settlementShoulderWidth,
   type EcctrlHandle,
 } from "@pinkaphant/kolmo";
-import { WaveField, createWaveSpectrum } from "@pinkaphant/kolmo/water";
-import { usePhysicsClock } from "@pinkaphant/kolmo/water/react";
+import { instanceBatches, planSettlement } from "@khr3/c12";
 import { sampleRapierHeightfield } from "@khr3/core";
+import { frontage, roadFromPoints, type V3 } from "@khr3/roads";
 
 const VAULT = "https://khr3.optimuspi.workers.dev/assets";
-const SEA_SIZE = 576;
-const SEA_SEGMENTS = 96;
-const SUN = new THREE.Vector3(40, 60, 24).normalize();
-
-const SEA_VERT = /* glsl */ `
-uniform float uTime;
-uniform vec2 uOrigin;
-uniform float uLevel;
-uniform vec4 uDirKW[6];
-uniform vec4 uAmp[6];
-varying vec3 vWorld;
-
-void main() {
-  vec2 rest = position.xz + uOrigin;
-  vec3 p = vec3(rest.x, uLevel, rest.y);
-  for (int i = 0; i < 6; i++) {
-    vec4 d = uDirKW[i];
-    vec4 w = uAmp[i];
-    float theta = d.z * (d.x * rest.x + d.y * rest.y) - d.w * uTime + w.z;
-    p.x += w.w * d.x * cos(theta);
-    p.z += w.w * d.y * cos(theta);
-    p.y += w.x * sin(theta);
-  }
-  vWorld = p;
-  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
-}
-`;
-
-const SEA_FRAG = /* glsl */ `
-uniform vec3 uSun;
-uniform float uLevel;
-uniform float uCrest;
-varying vec3 vWorld;
-
-void main() {
-  vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
-  if (n.y < 0.0) n = -n;
-  float lift = clamp((vWorld.y - uLevel) / max(uCrest, 0.05) * 0.5 + 0.5, 0.0, 1.0);
-  float diffuse = max(dot(n, uSun), 0.0);
-  float heightBand = floor(lift * 4.0) / 3.0;
-  float lightBand = floor(diffuse * 3.0) / 2.0;
-  vec3 col = mix(vec3(0.024, 0.184, 0.302), vec3(0.082, 0.592, 0.651), clamp(heightBand * 0.65 + lightBand * 0.25, 0.0, 1.0));
-  float foam = step(0.88, lift) * step(0.35, diffuse);
-  col = mix(col, vec3(0.949, 0.973, 0.984), foam);
-  gl_FragColor = vec4(col, 1.0);
-  #include <colorspace_fragment>
-}
-`;
-
-function islandHeight(x: number, z: number): number {
-  const r = Math.hypot(x, z);
-  const ridge = 14 - r * 0.14 + 1.6 * Math.sin(x * 0.045) * Math.cos(z * 0.04);
-  return Math.max(-5, ridge);
-}
-
-function IslandSea() {
-  const clock = usePhysicsClock();
-  const { geometry, material } = useMemo(() => {
-    const field = new WaveField({
-      level: 0,
-      waves: createWaveSpectrum({ seed: 11, count: 6, wavelength: 20, amplitude: 0.38, steepness: 0.75 }),
-    });
-    const u = field.toUniforms();
-    const geo = new THREE.PlaneGeometry(SEA_SIZE, SEA_SIZE, SEA_SEGMENTS, SEA_SEGMENTS);
-    geo.rotateX(-Math.PI / 2);
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: SEA_VERT,
-      fragmentShader: SEA_FRAG,
-      uniforms: {
-        uTime: { value: 0 },
-        uOrigin: { value: new THREE.Vector2(0, 0) },
-        uLevel: { value: u.level },
-        uDirKW: { value: u.dirKW },
-        uAmp: { value: u.ampSteepPhase },
-        uCrest: { value: field.maxCrest },
-        uSun: { value: SUN },
-      },
-    });
-    return { geometry: geo, material: mat };
-  }, []);
-
-  const mountsRef = useRef(0);
-  useEffect(() => {
-    mountsRef.current += 1;
-    return () => {
-      mountsRef.current -= 1;
-      queueMicrotask(() => {
-        if (mountsRef.current === 0) {
-          geometry.dispose();
-          material.dispose();
-        }
-      });
-    };
-  }, [geometry, material]);
-
-  useFrame((state) => {
-    const cell = SEA_SIZE / SEA_SEGMENTS;
-    const cam = state.camera.position;
-    (material.uniforms.uOrigin!.value as THREE.Vector2).set(
-      Math.round(cam.x / cell) * cell,
-      Math.round(cam.z / cell) * cell,
-    );
-    material.uniforms.uTime!.value = clock.time;
-  });
-
-  return <mesh geometry={geometry} material={material} frustumCulled={false} />;
-}
 
 export default function App() {
   const actorRef = useRef<EcctrlHandle>(null);
+
   const world = useMemo(() => {
+    const spurPoints: V3[] = [
+      [-64, 5.2, -32],
+      [-28, 7.6, -12],
+      [6, 9.2, 8],
+      [42, 6.4, 24],
+      [74, 2.2, 38],
+    ];
+    const road = roadFromPoints(spurPoints, 4.0, 2.0);
+    const settlement = planSettlement(road, "village", 11, { centerS: 72, setback: 2 });
+    const batches = instanceBatches(settlement.pieces);
+    const flatRadius = road.halfWidth + 2 + settlementShoulderWidth("village", 2);
+
+    const islandHeight = (x: number, z: number): number => {
+      const r = Math.hypot(x, z);
+      const ridge =
+        12.5 -
+        r * 0.105 +
+        1.8 * Math.sin(x * 0.042) * Math.cos(z * 0.038) +
+        0.75 * Math.cos((x + z) * 0.06);
+      const raw = Math.max(-5.5, ridge);
+
+      let bestDist = Infinity;
+      let roadY = 0;
+      const samples = road.samples;
+      for (let i = 0; i < samples.length - 1; i++) {
+        const a = samples[i]!;
+        const b = samples[i + 1]!;
+        const ax = b.pos[0] - a.pos[0];
+        const az = b.pos[2] - a.pos[2];
+        const lenSq = ax * ax + az * az || 1;
+        const t = Math.max(0, Math.min(1, ((x - a.pos[0]) * ax + (z - a.pos[2]) * az) / lenSq));
+        const px = a.pos[0] + ax * t;
+        const pz = a.pos[2] + az * t;
+        const d = Math.hypot(x - px, z - pz);
+        if (d < bestDist) {
+          bestDist = d;
+          roadY = a.pos[1] + (b.pos[1] - a.pos[1]) * t;
+        }
+      }
+
+      if (bestDist <= road.halfWidth + 2.5) return roadY;
+      if (bestDist < flatRadius) {
+        const u = (bestDist - (road.halfWidth + 2.5)) / Math.max(1, flatRadius - (road.halfWidth + 2.5));
+        const s = u * u * (3 - 2 * u);
+        return roadY + (raw - roadY) * s;
+      }
+      return raw;
+    };
+
     const heights = sampleRapierHeightfield(islandHeight, -192, -192, 384, 384, 128);
-    const actor: [number, number, number] = [0, islandHeight(0, 9) + ACTOR_GROUND_CLEARANCE, 9];
-    const car: [number, number, number] = [9, islandHeight(9, -6), -6];
-    const outpost: [number, number, number] = [-12, islandHeight(-12, 6), 6];
-    const pump: [number, number, number] = [-12, islandHeight(-12, 0), 0];
-    const cache: [number, number, number] = [15, islandHeight(15, 18), 18];
-    return { heights, actor, car, outpost, pump, cache };
+    const carPose = computeSurfaceSpawnPose(islandHeight, 12, 6, 0.55, -0.62, 0.04);
+    const actor: [number, number, number] = [6, islandHeight(6, 10) + ACTOR_GROUND_CLEARANCE, 10];
+    const lots = frontage(road, { spacing: 24, setback: 6 });
+    const depotLot = lots[0];
+    const canopy: [number, number, number] = depotLot
+      ? [depotLot.front[0], depotLot.groundY, depotLot.front[2]]
+      : [-24, islandHeight(-24, -6), -6];
+    const pump: [number, number, number] = depotLot
+      ? [depotLot.front[0] + depotLot.facing[0] * 2.2, depotLot.groundY, depotLot.front[2] + depotLot.facing[2] * 2.2]
+      : [-21, islandHeight(-21, -6), -6];
+    const shoreSalvageA: [number, number, number] = [84, 0.35, 44];
+    const shoreSalvageB: [number, number, number] = [92, 0.35, 34];
+
+    const radarSpec = {
+      range: 120,
+      headingUp: true,
+      roads: [radarRoadFromSpline(road, { id: "coastal-spur", maxStep: 6 })],
+      footprints: radarFootprintsFromBatches(batches),
+    };
+
+    return {
+      road,
+      batches,
+      heights,
+      actor,
+      carPose,
+      canopy,
+      pump,
+      shoreSalvageA,
+      shoreSalvageB,
+      radarSpec,
+    };
   }, []);
 
   return (
     <>
-      <Game skybox="day">
-        <Terrain heights={world.heights} segments={128} size={[384, 384]} />
-        <IslandSea />
+      <Game skybox="day" dropSpawn>
+        <Terrain heights={world.heights} segments={128} size={[384, 384]} color="#59503f" />
+        <Water size={[576, 576]} segments={96} seed={11} wavelength={20} amplitude={0.38} steepness={0.75} />
+        <RoadRibbon road={world.road} />
+        <Settlement batches={world.batches} />
         <Actor ref={actorRef} position={world.actor} />
-        <Vehicle id="scrap" label="Scrap Hatchback" src={`${VAULT}/cars/kolmogorov_hatchback.glb`} position={world.car} />
-        <Prop id="outpost" src={`${VAULT}/city/gas-canopy-roof.glb`} position={world.outpost} fixed />
-        <Prop id="pump" src={`${VAULT}/city/gas-pump-twin.glb`} position={world.pump} fixed />
-        <Prop id="cache" src={`${VAULT}/city/prop_arcade_cabinet.glb`} position={world.cache} fixed />
+        <Vehicle
+          id="scrap"
+          label="Scrap Hatchback"
+          src={`${VAULT}/cars/kolmogorov_hatchback.glb`}
+          buoyant
+          position={world.carPose.position}
+          quaternion={world.carPose.quaternion}
+        />
+        <Prop id="depot-canopy" src={`${VAULT}/city/gas-canopy-roof.glb`} position={world.canopy} fixed />
+        <Prop id="depot-pump" src={`${VAULT}/city/gas-pump-twin.glb`} position={world.pump} fixed />
+        <Prop id="salvage-a" src={`${VAULT}/city/prop_arcade_cabinet.glb`} position={world.shoreSalvageA} buoyant />
+        <Prop id="salvage-b" src={`${VAULT}/city/prop_arcade_cabinet.glb`} position={world.shoreSalvageB} buoyant />
         <Toolgun
           src={`${VAULT}/weapons/kolmogorov_pistol.glb`}
           actorRef={actorRef}
@@ -160,7 +144,7 @@ export default function App() {
         />
       </Game>
       <Hud />
-      <Radar spec={{ range: 96, headingUp: true }} />
+      <Radar spec={world.radarSpec} />
     </>
   );
 }

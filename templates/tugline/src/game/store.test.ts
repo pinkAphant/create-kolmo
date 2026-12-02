@@ -151,7 +151,7 @@ test("the best score is kept per sea state, and a round that beats it says so", 
     assert.equal(s.score, 300);
     assert.equal(s.newBest, true);
     assert.equal(s.best, 300);
-    assert.equal(store.data["kolmo-longline:best:calm"], "300");
+    assert.equal(store.data["kolmo-tugline:best:calm"], "300");
 
     // a worse round keeps the best
     g.start("calm");
@@ -169,7 +169,7 @@ test("the best score is kept per sea state, and a round that beats it says so", 
 });
 
 test("a best score saved by an earlier visit is read back; junk in storage is ignored", () => {
-    const g = new Game(memoryStore({ "kolmo-longline:best:rough": "1250", "kolmo-longline:best:choppy": "banana" }));
+    const g = new Game(memoryStore({ "kolmo-tugline:best:rough": "1250", "kolmo-tugline:best:choppy": "banana" }));
     g.selectSea("rough");
     assert.equal(g.getSnapshot().best, 1250);
     g.selectSea("choppy");

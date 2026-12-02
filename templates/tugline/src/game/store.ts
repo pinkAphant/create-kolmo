@@ -13,6 +13,7 @@ export interface Haul {
 /** What the HUD draws. A new object whenever any of it changes, which is what `useSyncExternalStore` needs. */
 export interface Snapshot {
     phase: Phase;
+    paused: boolean;
     sea: SeaStateId;
     /** Counts up with every round, so the scene can start afresh. */
     runId: number;
@@ -43,7 +44,7 @@ export function browserStore(): BestStore | null {
     }
 }
 
-const keyFor = (sea: SeaStateId): string => `kolmo-longline:best:${sea}`;
+const keyFor = (sea: SeaStateId): string => `kolmo-tugline:best:${sea}`;
 
 /**
  * The round: a score, a clock and a combo. The clock counts physics steps (`tick` is called once per step), not wall
@@ -58,6 +59,7 @@ export class Game {
     constructor(private readonly store: BestStore | null = null) {
         this.snap = {
             phase: "menu",
+            paused: false,
             sea: "calm",
             runId: 0,
             secondsLeft: ROUND.seconds,
@@ -87,37 +89,34 @@ export class Game {
     /** Starts a round at the given sea state. A round already on is not restarted, so a double click or a held key does no harm. */
     start(sea: SeaStateId): void {
         if (this.snap.phase === "playing") return;
-        this.timeLeft = ROUND.seconds;
-        this.sinceHaul = Infinity;
-        this.set({
-            phase: "playing",
-            sea,
-            runId: this.snap.runId + 1,
-            secondsLeft: ROUND.seconds,
-            score: 0,
-            combo: 0,
-            hauled: 0,
-            lost: 0,
-            best: this.readBest(sea),
-            newBest: false,
-            lastHaul: null,
-        });
+        this.launch(sea);
+    }
+
+    /** Starts a fresh round at the current (or given) sea state even if a round is already running. */
+    restart(sea: SeaStateId = this.snap.sea): void {
+        this.launch(sea);
+    }
+
+    /** Toggles pause while a round is active. */
+    togglePause(): void {
+        if (this.snap.phase !== "playing") return;
+        this.set({ paused: !this.snap.paused });
     }
 
     /** Back to the title screen. The sea stays the one that was last played. */
     toMenu(): void {
-        this.set({ phase: "menu", runId: this.snap.runId + 1, best: this.readBest(this.snap.sea) });
+        this.set({ phase: "menu", paused: false, runId: this.snap.runId + 1, best: this.readBest(this.snap.sea) });
     }
 
     /** Selects a sea state on the title screen. */
     selectSea(sea: SeaStateId): void {
         if (this.snap.phase === "playing") return;
-        this.set({ sea, best: this.readBest(sea), runId: this.snap.runId + 1 });
+        this.set({ sea, paused: false, best: this.readBest(sea), runId: this.snap.runId + 1 });
     }
 
     /** One physics step of the round. */
     tick(dt: number): void {
-        if (this.snap.phase !== "playing") return;
+        if (this.snap.phase !== "playing" || this.snap.paused) return;
         this.timeLeft -= dt;
         this.sinceHaul += dt;
         if (this.timeLeft <= 0) {
@@ -157,12 +156,32 @@ export class Game {
         this.set({ lost: this.snap.lost + count });
     }
 
+    private launch(sea: SeaStateId): void {
+        this.timeLeft = ROUND.seconds;
+        this.sinceHaul = Infinity;
+        this.set({
+            phase: "playing",
+            paused: false,
+            sea,
+            runId: this.snap.runId + 1,
+            secondsLeft: ROUND.seconds,
+            score: 0,
+            combo: 0,
+            hauled: 0,
+            lost: 0,
+            best: this.readBest(sea),
+            newBest: false,
+            lastHaul: null,
+        });
+    }
+
     private finish(): void {
         this.timeLeft = 0;
         const newBest = this.snap.score > this.snap.best;
         if (newBest) this.writeBest(this.snap.sea, this.snap.score);
         this.set({
             phase: "over",
+            paused: false,
             secondsLeft: 0,
             combo: 0,
             best: newBest ? this.snap.score : this.snap.best,

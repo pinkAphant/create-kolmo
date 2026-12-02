@@ -2,7 +2,7 @@ import { useBuoyancy } from "@pinkaphant/kolmo/water/react";
 import { CuboidCollider, RigidBody, interactionGroups } from "@react-three/rapier";
 import { useLayoutEffect, useRef } from "react";
 import type { Object3D } from "three";
-import { BOAT, FIXED_DT } from "../game/constants.js";
+import { BOAT } from "../game/constants.js";
 import { useRound } from "./round-context.js";
 
 /** Nothing in this game collides with anything: the rules look at distances, and the water does the pushing. */
@@ -74,7 +74,6 @@ export function Boat() {
     const controller = useBuoyancy(registry.boat, {
         surface: sea.surface,
         clock,
-        timeStep: FIXED_DT,
         cells: { slices: BOAT.slices },
         drag: BOAT.drag,
     });

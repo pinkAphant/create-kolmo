@@ -5,96 +5,169 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 
-const binPath = path.resolve(import.meta.dirname, "../bin/create-kolmo.mjs");
+const repoRoot = path.resolve(import.meta.dirname, "..");
+const binPath = path.resolve(repoRoot, "bin/create-kolmo.mjs");
+const templatesRoot = path.resolve(repoRoot, "templates");
 
-test("scaffolds the default road Vite + React 19 + TypeScript project with KOLMO_SINGLETON_DEDUPE", () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "create-kolmo-road-"));
-  const target = path.join(tmp, "my-road-game");
-  try {
-    const res = spawnSync(process.execPath, [binPath, target, "--no-install"], { encoding: "utf8" });
-    assert.equal(res.status, 0, res.stderr);
+const CANONICAL_TEMPLATES = ["road", "tugline", "longline", "dust", "demolition", "evolution"];
 
-    const pkg = JSON.parse(fs.readFileSync(path.join(target, "package.json"), "utf8"));
-    assert.equal(pkg.name, "my-road-game");
-    assert.equal(pkg.dependencies["@dimforge/rapier3d-compat"], "0.19.2");
-    assert.equal(pkg.dependencies["@pinkaphant/ecctrl"], "2.0.4-beta.9");
-    assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.14.2");
-    assert.ok(pkg.dependencies["@react-three/drei"]);
-    assert.ok(pkg.dependencies["@khr3/core"]);
-    assert.equal(pkg.dependencies["@khr3/roads"], "^0.1.2");
-    assert.equal(pkg.dependencies["@khr3/c12"], "^0.4.0");
-    assert.ok(pkg.dependencies["koota"]);
+function collectSourceFiles(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === "node_modules" || entry.name === "dist") continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...collectSourceFiles(full));
+    } else if (/\.(ts|tsx|css|html)$/.test(entry.name)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
 
-    const viteCfg = fs.readFileSync(path.join(target, "vite.config.ts"), "utf8");
-    assert.ok(viteCfg.includes("KOLMO_SINGLETON_DEDUPE"));
-    const app = fs.readFileSync(path.join(target, "src/App.tsx"), "utf8");
-    assert.match(app, /size=\{\[384, 384\]\}/);
-    assert.match(app, /<RoadRibbon/);
-    assert.match(app, /<Settlement/);
-    assert.match(app, /planSettlement/);
-    assert.match(app, /<Radar/);
-    assert.ok(fs.existsSync(path.join(target, "src/main.tsx")));
-  } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
+test("ships the exact 6 canonical template directories and no stale lonedrive directory", () => {
+  const dirs = fs
+    .readdirSync(templatesRoot, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .sort();
+  assert.deepEqual(dirs, [...CANONICAL_TEMPLATES].sort());
+  assert.equal(fs.existsSync(path.join(templatesRoot, "lonedrive")), false);
+  assert.equal(fs.existsSync(path.join(repoRoot, ".pack")), false);
+});
+
+test("enforces shared dependency baseline, strict tsconfig, KOLMO_SINGLETON_DEDUPE, and OKLCH index.html across all 6 templates", () => {
+  for (const name of CANONICAL_TEMPLATES) {
+    const dir = path.join(templatesRoot, name);
+    const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
+
+    assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.15.0", `${name}: @pinkaphant/kolmo`);
+    assert.equal(pkg.dependencies["@khr3/core"], "^0.2.21", `${name}: @khr3/core`);
+    assert.equal(pkg.dependencies["@pinkaphant/ecctrl"], "2.0.4-beta.9", `${name}: @pinkaphant/ecctrl`);
+    assert.equal(pkg.dependencies["@dimforge/rapier3d-compat"], "0.19.2", `${name}: @dimforge/rapier3d-compat`);
+    assert.equal(pkg.dependencies["three"], "0.184.0", `${name}: three`);
+    assert.equal(pkg.devDependencies["typescript"], "^5.8.3", `${name}: typescript`);
+    if (pkg.devDependencies["@types/node"]) {
+      assert.doesNotMatch(pkg.devDependencies["@types/node"], /^\^26/, `${name}: bogus @types/node`);
+    }
+
+    const viteCfg = fs.readFileSync(path.join(dir, "vite.config.ts"), "utf8");
+    assert.match(viteCfg, /import\s+\{\s*KOLMO_SINGLETON_DEDUPE\s*\}\s+from\s+"@pinkaphant\/kolmo\/vite"/, `${name}: vite dedupe import`);
+    assert.match(viteCfg, /dedupe:\s*KOLMO_SINGLETON_DEDUPE/, `${name}: vite dedupe usage`);
+
+    const tsconfig = JSON.parse(fs.readFileSync(path.join(dir, "tsconfig.json"), "utf8"));
+    assert.equal(tsconfig.compilerOptions.strict, true, `${name}: tsconfig strict`);
+    assert.equal(tsconfig.compilerOptions.noEmit, true, `${name}: tsconfig noEmit`);
+
+    const html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
+    assert.match(html, /oklch\(13\.5%\s+0\.007\s+265\)/, `${name}: OKLCH canvas background`);
+    assert.match(html, /Space\+Grotesk/, `${name}: Space Grotesk font`);
+    assert.match(html, /IBM\+Plex\+Mono/, `${name}: IBM Plex Mono font`);
+    assert.match(html, /tabular-nums/, `${name}: tabular-nums`);
+    assert.doesNotMatch(html, /#000000|#b9dbea/i, `${name}: no flash background`);
   }
 });
 
-test("copies the complete Longline game when --template longline is requested", () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "create-kolmo-longline-"));
-  const target = path.join(tmp, "anonymous-sea-game");
-  try {
-    const res = spawnSync(process.execPath, [binPath, target, "--template", "longline", "--no-install"], { encoding: "utf8" });
-    assert.equal(res.status, 0, res.stderr);
-    const pkg = JSON.parse(fs.readFileSync(path.join(target, "package.json"), "utf8"));
-    assert.equal(pkg.name, "anonymous-sea-game");
-    assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.14.2");
-    assert.equal(pkg.dependencies["@pinkaphant/ecctrl"], "2.0.4-beta.9");
-    assert.equal(pkg.dependencies["@khr3/roads"], undefined);
-    const app = fs.readFileSync(path.join(target, "src/App.tsx"), "utf8");
-    assert.match(app, /Longline needs WebGL/);
-    assert.ok(fs.existsSync(path.join(target, "src/game/simulation.ts")));
-    assert.ok(fs.existsSync(path.join(target, "src/game/physics.test.ts")));
-    assert.ok(fs.existsSync(path.join(target, "src/components/Ocean.tsx")));
-  } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
+test("anti-slop source audit: zero setState in useFrame, zero banned gradients/rounded-2xl/clamp/emoji chrome", () => {
+  const bannedPatterns = [
+    { re: /rounded-2xl/, label: "rounded-2xl" },
+    { re: /bg-gradient-to-/, label: "Tailwind gradient class" },
+    { re: /from-(?:purple|indigo|violet|fuchsia|pink)-/, label: "banned purple/pink gradient token" },
+    { re: /background-clip:\s*text/, label: "gradient-clipped text" },
+    { re: /font-size:\s*clamp\(|fontSize:\s*["'`]clamp\(/, label: "fluid clamp() header in workbench UI" },
+    { re: /🔇|🔊/, label: "emoji speaker button" },
+  ];
+
+  for (const name of CANONICAL_TEMPLATES) {
+    const files = collectSourceFiles(path.join(templatesRoot, name));
+    for (const file of files) {
+      const src = fs.readFileSync(file, "utf8");
+      for (const { re, label } of bannedPatterns) {
+        assert.doesNotMatch(src, re, `${name} (${path.basename(file)}): ${label}`);
+      }
+
+      if (/\.(ts|tsx)$/.test(file)) {
+        // Collect React state setter identifiers (`const [foo, setFoo] = useState(...)`)
+        const setters = [];
+        for (const m of src.matchAll(/const\s+\[\s*\w+\s*,\s*(\w+)\s*\]\s*=\s*(?:React\.)?useState\b/g)) {
+          setters.push(m[1]);
+        }
+        // Inspect every `useFrame(` callback body up to its matching closing `)`
+        let searchFrom = 0;
+        while (true) {
+          const idx = src.indexOf("useFrame(", searchFrom);
+          if (idx < 0) break;
+          let depth = 0;
+          let end = idx + "useFrame(".length;
+          let started = true;
+          depth = 1;
+          while (end < src.length && depth > 0) {
+            const ch = src[end++];
+            if (ch === "(") depth++;
+            else if (ch === ")") depth--;
+          }
+          if (started) {
+            const body = src.slice(idx, end);
+            for (const setter of setters) {
+              assert.equal(
+                new RegExp(`\\b${setter}\\s*\\(`).test(body),
+                false,
+                `${name} (${path.basename(file)}): React state setter "${setter}" called inside useFrame`,
+              );
+            }
+            assert.doesNotMatch(body, /\bsetState\s*\(/, `${name} (${path.basename(file)}): setState inside useFrame`);
+          }
+          searchFrom = end;
+        }
+      }
+    }
   }
 });
 
-test("scaffolds lonedrive with streamed 8 km road sectors and @react-three/drei", () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "create-kolmo-lonedrive-"));
-  const target = path.join(tmp, "my-lonedrive");
+test("scaffolds road, tugline, longline (+ lonedrive alias), dust, demolition, and evolution cleanly", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "create-kolmo-cli-"));
   try {
-    const res = spawnSync(process.execPath, [binPath, target, "--template=lonedrive", "--no-install"], { encoding: "utf8" });
-    assert.equal(res.status, 0, res.stderr);
-    const pkg = JSON.parse(fs.readFileSync(path.join(target, "package.json"), "utf8"));
-    assert.equal(pkg.name, "my-lonedrive");
-    assert.ok(pkg.dependencies["@react-three/drei"]);
-    assert.ok(pkg.dependencies["@khr3/roads"]);
-    const app = fs.readFileSync(path.join(target, "src/App.tsx"), "utf8");
-    assert.match(app, /StreamedHighwayTerrain/);
-    assert.match(app, /<RoadRibbon/);
-    assert.match(app, /<Radar/);
-    assert.match(app, /const CHUNK_SIZE = 288;/);
-    assert.match(app, /const CHUNK_SEGMENTS = 96;/);
-  } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
-  }
-});
+    for (const tpl of [...CANONICAL_TEMPLATES, "lonedrive"]) {
+      const target = path.join(tmp, `app-${tpl}`);
+      const args = tpl === "road" ? [binPath, target, "--no-install"] : [binPath, target, `--template=${tpl}`, "--no-install"];
+      const res = spawnSync(process.execPath, args, { encoding: "utf8" });
+      assert.equal(res.status, 0, `${tpl}: ${res.stderr}`);
+      const pkg = JSON.parse(fs.readFileSync(path.join(target, "package.json"), "utf8"));
+      assert.equal(pkg.name, `app-${tpl}`);
+      assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.15.0");
+    }
 
-test("scaffolds dust with island sea, outpost props, and @react-three/drei", () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "create-kolmo-dust-"));
-  const target = path.join(tmp, "my-dust");
-  try {
-    const res = spawnSync(process.execPath, [binPath, target, "--template", "dust", "--no-install"], { encoding: "utf8" });
-    assert.equal(res.status, 0, res.stderr);
-    const pkg = JSON.parse(fs.readFileSync(path.join(target, "package.json"), "utf8"));
-    assert.equal(pkg.name, "my-dust");
-    assert.ok(pkg.dependencies["@react-three/drei"]);
-    const app = fs.readFileSync(path.join(target, "src/App.tsx"), "utf8");
-    assert.match(app, /IslandSea/);
-    assert.match(app, /const SEA_SIZE = 576;/);
-    assert.match(app, /size=\{\[384, 384\]\}/);
-    assert.match(app, /gas-canopy-roof\.glb/);
+    // Verify lonedrive maps identically to longline
+    const longApp = fs.readFileSync(path.join(tmp, "app-longline/src/App.tsx"), "utf8");
+    const loneApp = fs.readFileSync(path.join(tmp, "app-lonedrive/src/App.tsx"), "utf8");
+    assert.equal(loneApp, longApp);
+    assert.ok(fs.existsSync(path.join(tmp, "app-longline/src/highway.ts")));
+
+    // Verify template-specific structural invariants
+    const roadApp = fs.readFileSync(path.join(tmp, "app-road/src/App.tsx"), "utf8");
+    assert.match(roadApp, /<Game\s+skybox="day"\s+dropSpawn>/);
+    assert.match(roadApp, /computeSplineSpawnPose/);
+
+    const dustApp = fs.readFileSync(path.join(tmp, "app-dust/src/App.tsx"), "utf8");
+    assert.match(dustApp, /<Water\s+size=\{\[576,\s*576\]\}/);
+    assert.doesNotMatch(dustApp, /IslandSea|SEA_VERT|SEA_FRAG/);
+    assert.match(dustApp, /computeSurfaceSpawnPose/);
+    assert.match(dustApp, /<Settlement/);
+
+    const tugStore = fs.readFileSync(path.join(tmp, "app-tugline/src/game/store.ts"), "utf8");
+    assert.match(tugStore, /kolmo-tugline:best:\$\{sea\}/);
+    const tugScene = fs.readFileSync(path.join(tmp, "app-tugline/src/components/Scene.tsx"), "utf8");
+    assert.match(tugScene, /<PhysicsWorld/);
+
+    const demoApp = fs.readFileSync(path.join(tmp, "app-demolition/src/App.tsx"), "utf8");
+    assert.match(demoApp, /compileKolmogorovCarBundle/);
+    assert.match(demoApp, /stepDerbyAutopilot/);
+    assert.match(demoApp, /applyImpactImpulse/);
+
+    const evoApp = fs.readFileSync(path.join(tmp, "app-evolution/src/App.tsx"), "utf8");
+    assert.match(evoApp, /breedNextGeneration/);
+    assert.match(evoApp, /exportKolmogorovCarGlb/);
+    assert.match(evoApp, /damp3/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -115,6 +188,63 @@ test("rejects unknown templates and non-empty directories", () => {
     const res2 = spawnSync(process.execPath, [binPath, nonEmpty, "--no-install"], { encoding: "utf8" });
     assert.equal(res2.status, 1);
     assert.match(res2.stderr, /already exists and is not empty/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("installs live dependencies in a shared temp workspace, passes tugline unit tests, and passes tsc --noEmit + vite build across all 6 templates", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "create-kolmo-build-"));
+  const isWin = process.platform === "win32";
+  try {
+    // Scaffold all 6 templates into child workspaces under one root package.json so npm hoists shared deps once
+    for (const tpl of CANONICAL_TEMPLATES) {
+      const target = path.join(tmp, tpl);
+      const res = spawnSync(process.execPath, [binPath, target, "--template", tpl, "--no-install"], { encoding: "utf8" });
+      assert.equal(res.status, 0, `scaffold ${tpl}: ${res.stderr}`);
+    }
+
+    const rootPkg = {
+      name: "create-kolmo-verify-workspace",
+      private: true,
+      workspaces: CANONICAL_TEMPLATES,
+      overrides: {
+        "@dimforge/rapier3d-compat": "0.19.2",
+        "@pinkaphant/ecctrl": "2.0.4-beta.9",
+        three: "0.184.0",
+      },
+    };
+    fs.writeFileSync(path.join(tmp, "package.json"), JSON.stringify(rootPkg, null, 2) + "\n");
+
+    const installRes = spawnSync("npm", ["install", "--no-audit", "--no-fund"], {
+      cwd: tmp,
+      encoding: "utf8",
+      shell: isWin,
+      timeout: 240_000,
+    });
+    assert.equal(installRes.status, 0, `npm install failed:\n${installRes.stdout}\n${installRes.stderr}`);
+
+    // Run tugline's headless Rapier hydrostatics & game rules unit tests
+    const tugTestRes = spawnSync("npm", ["test"], {
+      cwd: path.join(tmp, "tugline"),
+      encoding: "utf8",
+      shell: isWin,
+      timeout: 120_000,
+    });
+    assert.equal(tugTestRes.status, 0, `tugline npm test failed:\n${tugTestRes.stdout}\n${tugTestRes.stderr}`);
+
+    // Run `npm run build` (`tsc --noEmit && vite build`) across all 6 templates
+    for (const tpl of CANONICAL_TEMPLATES) {
+      const tplDir = path.join(tmp, tpl);
+      const buildRes = spawnSync("npm", ["run", "build"], {
+        cwd: tplDir,
+        encoding: "utf8",
+        shell: isWin,
+        timeout: 120_000,
+      });
+      assert.equal(buildRes.status, 0, `${tpl} build failed:\n${buildRes.stdout}\n${buildRes.stderr}`);
+      assert.ok(fs.existsSync(path.join(tplDir, "dist/index.html")), `${tpl} dist/index.html missing`);
+    }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

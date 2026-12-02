@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { PALETTE, SUN, createSkyMaterial } from "./ocean-material.js";
 
@@ -6,13 +6,19 @@ import { PALETTE, SUN, createSkyMaterial } from "./ocean-material.js";
 export function Sky() {
     const material = useMemo(() => createSkyMaterial(), []);
     const geometry = useMemo(() => new THREE.SphereGeometry(1, 24, 16), []);
-    useEffect(
-        () => () => {
-            material.dispose();
-            geometry.dispose();
-        },
-        [material, geometry],
-    );
+    const mountsRef = useRef(0);
+    useEffect(() => {
+        mountsRef.current += 1;
+        return () => {
+            mountsRef.current -= 1;
+            queueMicrotask(() => {
+                if (mountsRef.current === 0) {
+                    material.dispose();
+                    geometry.dispose();
+                }
+            });
+        };
+    }, [material, geometry]);
     return (
         <>
             <mesh geometry={geometry} material={material} frustumCulled={false} renderOrder={-1} />

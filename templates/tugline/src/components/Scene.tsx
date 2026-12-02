@@ -1,7 +1,7 @@
+import { PhysicsWorld } from "@khr3/core";
 import { usePhysicsClock } from "@pinkaphant/kolmo/water/react";
-import { Physics } from "@react-three/rapier";
 import { useMemo } from "react";
-import { FIXED_DT, GRAVITY, type SeaStateId } from "../game/constants.js";
+import { GRAVITY, type SeaStateId } from "../game/constants.js";
 import type { Helm } from "../game/input.js";
 import { Registry } from "../game/registry.js";
 import { createSea } from "../game/sea.js";
@@ -20,11 +20,12 @@ export interface SceneProps {
     sea: SeaStateId;
     /** Counts up with every round; it is the seed of the crates, so a round replays the same way. */
     runId: number;
+    paused: boolean;
     game: Game;
     helm: Helm;
 }
 
-function RoundScene({ sea: seaId, runId, game, helm }: SceneProps) {
+function RoundScene({ sea: seaId, runId, game, helm }: Omit<SceneProps, "paused">) {
     const clock = usePhysicsClock();
     const round = useMemo<Round>(() => {
         const sea = createSea(seaId);
@@ -44,13 +45,13 @@ function RoundScene({ sea: seaId, runId, game, helm }: SceneProps) {
 }
 
 /**
- * One round's world: the sea, the boat, the line, the crates and the rules, in a <Physics> with a fixed step. Mount it
- * with a new `key` for a new round.
+ * One round's world: the sea, the boat, the line, the crates and the rules inside `@khr3/core`'s `<PhysicsWorld>`.
+ * Mount it with a new `key` for a new round.
  */
-export function Scene(props: SceneProps) {
+export function Scene({ paused, ...rest }: SceneProps) {
     return (
-        <Physics gravity={[0, -GRAVITY, 0]} timeStep={FIXED_DT}>
-            <RoundScene {...props} />
-        </Physics>
+        <PhysicsWorld paused={paused} gravity={[0, -GRAVITY, 0]}>
+            <RoundScene {...rest} />
+        </PhysicsWorld>
     );
 }

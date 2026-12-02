@@ -4,5 +4,7 @@ import { KOLMO_SINGLETON_DEDUPE } from "@pinkaphant/kolmo/vite";
 
 export default defineConfig({
   plugins: [react()],
-  resolve: { dedupe: KOLMO_SINGLETON_DEDUPE },
+  resolve: {
+    dedupe: KOLMO_SINGLETON_DEDUPE,
+  },
 });

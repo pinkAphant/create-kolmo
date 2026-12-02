@@ -1,13 +1,13 @@
 import { useBuoyancy } from "@pinkaphant/kolmo/water/react";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
-import { CRATE, FIXED_DT } from "../game/constants.js";
+import { CRATE } from "../game/constants.js";
 import { NO_CONTACT } from "./Boat.js";
 import { useRound } from "./round-context.js";
 
 function Crate({ index }: { index: number }) {
     const { sea, clock, registry, simulation } = useRound();
     const self = registry.crates[index]!;
-    useBuoyancy(self, { surface: sea.surface, clock, timeStep: FIXED_DT });
+    useBuoyancy(self, { surface: sea.surface, clock });
     const start = simulation.initialCrates[index]!;
     const y = sea.field.heightAt(start.x, start.z, 0);
     const [hx, hy, hz] = CRATE.halfExtents;

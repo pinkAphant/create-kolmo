@@ -15,18 +15,20 @@ export function Referee() {
     const { registry, simulation, clock, helm } = useRound();
     const input = useRef<DriveInput>({ throttle: 0, steer: 0 });
 
-    useBeforePhysicsStep(() => {
+    useBeforePhysicsStep((world) => {
+        const dt = world.timestep > 0 ? world.timestep : FIXED_DT;
         const fleet = registry.fleet();
         if (fleet === null) return;
         helm.read(input.current);
         const wet = registry.boatController?.stats.submergedFraction ?? 0;
-        simulation.beforeStep(fleet, input.current, wet, FIXED_DT);
+        simulation.beforeStep(fleet, input.current, wet, dt);
     });
 
-    useAfterPhysicsStep(() => {
+    useAfterPhysicsStep((world) => {
+        const dt = world.timestep > 0 ? world.timestep : FIXED_DT;
         const fleet = registry.fleet();
         if (fleet === null) return;
-        simulation.afterStep(fleet, clock.time, FIXED_DT);
+        simulation.afterStep(fleet, clock.time, dt);
         const p = fleet.boat.translation();
         planeHeading(fleet.boat.rotation(), heading);
         radar.boatX = p.x;

@@ -1,14 +1,21 @@
-# Longline
+# Kolmo Longline
 
-A deterministic nautical towing game built with React Three Fiber, Rapier, and Kolmo's water module ([`./src/App.tsx`](./src/App.tsx), [`./src/game/simulation.ts`](./src/game/simulation.ts), [`./src/game/input.ts`](./src/game/input.ts)).
+Endless `+Z` procedural desert highway inspired by *The Long Drive*, built on `@pinkaphant/kolmo` and `@khr3/roads` ([`./src/highway.ts`](./src/highway.ts), [`./src/App.tsx`](./src/App.tsx)).
 
-```sh
-npm run dev
-```
+Streams `288 m` road splines and Rapier heightfield sectors infinitely along `+Z` with a bounded 9-chunk LRU cache, places periodic roadside gas stations (`gas-canopy-roof.glb`, `gas-pump-twin.glb`, `neon-petro-sign.glb`) with swap vehicles, and updates a `tabular-nums` top odometer (`000.0 km`) directly via DOM ref.
 
-Steer the boat with **WASD** or the **arrow keys**. Tow the line through drifting crates to collect them. Use the HUD or keyboard (**Space** pause, **R** restart, **C** camera, **1**–**3** sea state) to control the session.
+- **WASD** / **Arrows**: Walk or drive
+- **Shift**: Sprint (on foot) / boost (vehicle)
+- **Space**: Jump (on foot) / brake (vehicle)
+- **C**: Brake
+- **E** / **F**: Board or exit any vehicle
+- **R**: Flip vehicle upright
+- **V**: Toggle FPS / TPS camera
+- **L**: Toggle vehicle headlights
+- **N**: Cycle day / dusk / night sky
+- **O** or **Drag & Drop `.glb`**: Auto-rig, spawn, and board any car `.glb`
+- **T** / **Right-Click**: Spawn armed vehicle
 
-```sh
-npm test
-npm run build
+```bash
+npm create @pinkaphant/kolmo@latest my-longline -- --template longline
 ```
