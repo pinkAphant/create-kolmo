@@ -1,6 +1,6 @@
 # Kolmo Road Sandbox
 
-Seeded `@khr3/roads` spline carriageway (`<RoadRibbon>`), cyclotomic `@khr3/c12` village (`<Settlement>`), Skyline R34, on-foot pilot controller, `<Toolgun>`, `<Radar>`, and zero-UI `.glb` window drop-to-drive.
+Seeded `@khr3/roads` spline carriageway (`<RoadRibbon>`), cyclotomic `@khr3/c12` village (`<Settlement>`), roadside `<Prop>` structures, Skyline R34 (`<Vehicle>`), on-foot pilot `<Actor>` controller, `<Toolgun>`, `<Radar>`, and zero-UI `.glb` window drop-to-drive.
 
 - **WASD** / **Arrows**: Move or drive
 - **Space**: Jump (on foot) / handbrake

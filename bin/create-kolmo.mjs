@@ -18,8 +18,8 @@ for (let i = 0; i < args.length; i++) {
     template = a.slice("--template=".length);
   } else if (a === "-h" || a === "--help") {
     console.log(
-      "Usage: npm create @pinkaphant/kolmo@latest <project-dir> [--template road|longline|lonedrive|dust] [--no-install]\n" +
-      "   or: npx @pinkaphant/create-kolmo@latest <project-dir> [--template road|longline|lonedrive|dust] [--no-install]",
+      "Usage: npm create @pinkaphant/kolmo@latest <project-dir> [--template road|longline|lonedrive|dust] [--no-install|--skip-install]\n" +
+      "   or: npx @pinkaphant/create-kolmo@latest <project-dir> [--template road|longline|lonedrive|dust] [--no-install|--skip-install]",
     );
     process.exit(0);
   } else if (!a.startsWith("-") && !targetArg) {
