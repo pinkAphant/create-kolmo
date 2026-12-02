@@ -1,12 +1,14 @@
 # Kolmo Road Sandbox
 
-Seeded road heightfield, Skyline R34, on-foot pilot controller, and Kolmogorov toolgun.
+Seeded `@khr3/roads` spline carriageway (`<RoadRibbon>`), cyclotomic `@khr3/c12` village (`<Settlement>`), Skyline R34, on-foot pilot controller, `<Toolgun>`, `<Radar>`, and zero-UI `.glb` window drop-to-drive.
 
 - **WASD** / **Arrows**: Move or drive
+- **Space**: Jump (on foot) / handbrake
 - **Shift**: Sprint / boost
 - **E** / **F**: Board or exit vehicle
 - **R**: Flip vehicle upright
 - **T** / **Right-Click**: Spawn armed vehicle
+- **Drag & Drop `.glb`**: Auto-rig, spawn, and board any car `.glb`
 
 ```bash
 npm create @pinkaphant/kolmo@latest my-road-game

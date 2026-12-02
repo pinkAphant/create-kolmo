@@ -65,7 +65,7 @@ fs.writeFileSync(templatePkgPath, JSON.stringify(templatePkg, null, 2) + "\n");
 
 const indexHtmlPath = path.join(root, "index.html");
 if (fs.existsSync(indexHtmlPath)) {
-  const html = fs.readFileSync(indexHtmlPath, "utf8").replace(/<title>Kolmo Road<\/title>/, `<title>${pkgName}</title>`);
+  const html = fs.readFileSync(indexHtmlPath, "utf8").replace(/<title>[^<]*<\/title>/, `<title>${pkgName}</title>`);
   fs.writeFileSync(indexHtmlPath, html);
 }
 
