@@ -501,7 +501,7 @@ export default function App() {
               bundle={slot.bundle}
               position={slot.pose.position}
               quaternion={slot.pose.quaternion}
-              flightConfig={slot.hasBoosters ? { controlMode: "6DOF", linearDamping6DOF: 0 } : undefined}
+              flightConfig={slot.hasBoosters ? { controlMode: "6DOF", rateP: 0, baseControlTorque: 0, linearDamping6DOF: 0 } : undefined}
               vehicleRef={(h) => {
                 vehicleRefs.current[idx] = h;
               }}
