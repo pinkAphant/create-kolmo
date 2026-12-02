@@ -18,7 +18,7 @@ test("scaffolds the default road Vite + React 19 + TypeScript project with KOLMO
     assert.equal(pkg.name, "my-road-game");
     assert.equal(pkg.dependencies["@dimforge/rapier3d-compat"], "0.19.2");
     assert.equal(pkg.dependencies["@pinkaphant/ecctrl"], "2.0.4-beta.9");
-    assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.14.0");
+    assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.14.2");
     assert.ok(pkg.dependencies["@react-three/drei"]);
     assert.ok(pkg.dependencies["@khr3/core"]);
     assert.equal(pkg.dependencies["@khr3/roads"], "^0.1.2");
@@ -47,7 +47,7 @@ test("copies the complete Longline game when --template longline is requested", 
     assert.equal(res.status, 0, res.stderr);
     const pkg = JSON.parse(fs.readFileSync(path.join(target, "package.json"), "utf8"));
     assert.equal(pkg.name, "anonymous-sea-game");
-    assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.14.0");
+    assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.14.2");
     assert.equal(pkg.dependencies["@pinkaphant/ecctrl"], "2.0.4-beta.9");
     assert.equal(pkg.dependencies["@khr3/roads"], undefined);
     const app = fs.readFileSync(path.join(target, "src/App.tsx"), "utf8");
