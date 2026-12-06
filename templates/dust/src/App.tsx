@@ -142,8 +142,8 @@ export default function App() {
             kind: "vehicle",
           }}
         />
+        <Hud />
       </Game>
-      <Hud />
       <Radar spec={world.radarSpec} />
     </>
   );

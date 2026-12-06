@@ -1,6 +1,6 @@
-# Kolmo Road Sandbox
+# Kolmo Driving Sandbox (Mile High Speedway + 86 R2 Cars + BoxCar 3D Evolution)
 
-Seeded `@khr3/roads` spline carriageway (`<RoadRibbon>`), cyclotomic `@khr3/c12` village (`<Settlement>`), roadside `<Prop>` structures, spline-aligned Skyline R34 (`computeSplineSpawnPose`), on-foot pilot `<Actor>` controller, `<Toolgun>`, `<Radar>`, and `<Game dropSpawn>` `.glb` drop-to-drive ([`./src/App.tsx`](./src/App.tsx)).
+Closed `@khr3/roads` Mile High Speedway loop (`<RoadRibbon>`), cyclotomic `@khr3/c12` paddock village (`<Settlement>`), 86 tagged Cloudflare R2 cars (`@pinkaphant/kolmo/vault`), 4-byte BoxCar 3D Evolution + 1-byte `CurveLUT` tuner (`@pinkaphant/kolmo/cars`), UIKit + `@preact/signals-core` `<Hud>`, W3C WebMCP (`navigator.modelContext`), and MCP App studio (`ui://kolmo/studio.html` via `.mcp.json` / `npm run mcp`) ([`./src/App.tsx`](./src/App.tsx)).
 
 - **WASD** / **Arrows**: Move or drive
 - **Space**: Jump (on foot) / brake (vehicle)
@@ -11,9 +11,10 @@ Seeded `@khr3/roads` spline carriageway (`<RoadRibbon>`), cyclotomic `@khr3/c12`
 - **V**: Toggle FPS / TPS camera
 - **L**: Toggle vehicle headlights
 - **N**: Cycle day / dusk / night sky
-- **O** or **Drag & Drop `.glb`**: Auto-rig, spawn, and board any car `.glb`
 - **T** / **Right-Click**: Spawn armed vehicle
 
 ```bash
-npm create @pinkaphant/kolmo@latest my-road-game
+npm run dev
+# In another terminal (or via .mcp.json):
+npm run mcp
 ```

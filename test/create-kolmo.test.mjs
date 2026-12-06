@@ -41,18 +41,21 @@ test("enforces shared dependency baseline, strict tsconfig, KOLMO_SINGLETON_DEDU
     const dir = path.join(templatesRoot, name);
     const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
 
-    assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.15.1", `${name}: @pinkaphant/kolmo`);
-    assert.equal(pkg.dependencies["@khr3/core"], "^0.2.21", `${name}: @khr3/core`);
-    assert.equal(pkg.dependencies["@pinkaphant/ecctrl"], "2.0.4-beta.11", `${name}: @pinkaphant/ecctrl`);
+    assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.21.0", `${name}: @pinkaphant/kolmo`);
+    assert.equal(pkg.dependencies["@khr3/core"], "^0.2.26", `${name}: @khr3/core`);
+    assert.equal(pkg.dependencies["@pinkaphant/ecctrl"], "2.0.4-beta.13", `${name}: @pinkaphant/ecctrl`);
     assert.equal(pkg.dependencies["@dimforge/rapier3d-compat"], "0.19.2", `${name}: @dimforge/rapier3d-compat`);
     assert.equal(pkg.dependencies["three"], "0.184.0", `${name}: three`);
+    assert.equal(pkg.scripts.mcp, "kolmo-mcp", `${name}: mcp script`);
+    assert.ok(fs.existsSync(path.join(dir, ".mcp.json")), `${name}: .mcp.json`);
     assert.equal(pkg.devDependencies["typescript"], "^5.8.3", `${name}: typescript`);
     if (pkg.devDependencies["@types/node"]) {
       assert.doesNotMatch(pkg.devDependencies["@types/node"], /^\^26/, `${name}: bogus @types/node`);
     }
 
     const viteCfg = fs.readFileSync(path.join(dir, "vite.config.ts"), "utf8");
-    assert.match(viteCfg, /import\s+\{\s*KOLMO_SINGLETON_DEDUPE\s*\}\s+from\s+"@pinkaphant\/kolmo\/vite"/, `${name}: vite dedupe import`);
+    assert.match(viteCfg, /import\s+\{\s*KOLMO_SINGLETON_DEDUPE,\s*kolmoMcpBridgePlugin\s*\}\s+from\s+"@pinkaphant\/kolmo\/vite"/, `${name}: vite dedupe import`);
+    assert.match(viteCfg, /kolmoMcpBridgePlugin\(\)/, `${name}: vite mcp bridge plugin`);
     assert.match(viteCfg, /dedupe:\s*KOLMO_SINGLETON_DEDUPE/, `${name}: vite dedupe usage`);
 
     const tsconfig = JSON.parse(fs.readFileSync(path.join(dir, "tsconfig.json"), "utf8"));
@@ -134,7 +137,8 @@ test("scaffolds road, tugline, longline (+ lonedrive alias), dust, demolition, a
       assert.equal(res.status, 0, `${tpl}: ${res.stderr}`);
       const pkg = JSON.parse(fs.readFileSync(path.join(target, "package.json"), "utf8"));
       assert.equal(pkg.name, `app-${tpl}`);
-      assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.15.1");
+      assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.21.0");
+      assert.equal(pkg.dependencies["@khr3/core"], "^0.2.26");
     }
 
     // Verify lonedrive maps identically to longline
@@ -147,6 +151,9 @@ test("scaffolds road, tugline, longline (+ lonedrive alias), dust, demolition, a
     const roadApp = fs.readFileSync(path.join(tmp, "app-road/src/App.tsx"), "utf8");
     assert.match(roadApp, /<Game\s+skybox="day"\s+dropSpawn>/);
     assert.match(roadApp, /computeSplineSpawnPose/);
+    assert.match(roadApp, /R2_CAR_CATEGORIES/);
+    assert.match(roadApp, /runBoxCarTournament/);
+    assert.ok(fs.existsSync(path.join(tmp, "app-road/.mcp.json")));
 
     const dustApp = fs.readFileSync(path.join(tmp, "app-dust/src/App.tsx"), "utf8");
     assert.match(dustApp, /<Water\s+size=\{\[576,\s*576\]\}/);
@@ -204,14 +211,43 @@ test("installs live dependencies in a shared temp workspace, passes tugline unit
       assert.equal(res.status, 0, `scaffold ${tpl}: ${res.stderr}`);
     }
 
+    const localKolmoPkg = path.resolve(repoRoot, "../Kolmo");
+    const hasLocalKolmo = fs.existsSync(path.join(localKolmoPkg, "dist/index.js"));
+    const localKhr3Pkg = path.resolve(repoRoot, "../khr3");
+    const hasLocalKhr3 = fs.existsSync(path.join(localKhr3Pkg, "dist/index.js"));
+    const packTarball = (pkgDir, destDir) => {
+      const packRes = spawnSync("npm", ["pack", "--silent", "--pack-destination", destDir], {
+        cwd: pkgDir,
+        encoding: "utf8",
+        shell: isWin,
+        timeout: 60_000,
+      });
+      assert.equal(packRes.status, 0, `npm pack failed in ${pkgDir}:\n${packRes.stderr}`);
+      const filename = packRes.stdout.trim().split(/\r?\n/).pop();
+      return path.join(destDir, filename);
+    };
+    const packsDir = path.join(tmp, ".local-packs");
+    fs.mkdirSync(packsDir, { recursive: true });
+    const kolmoTgz = hasLocalKolmo ? packTarball(localKolmoPkg, packsDir) : null;
+    const khr3Tgz = hasLocalKhr3 ? packTarball(localKhr3Pkg, packsDir) : null;
+    if (kolmoTgz || khr3Tgz) {
+      for (const tpl of CANONICAL_TEMPLATES) {
+        const pkgPath = path.join(tmp, tpl, "package.json");
+        const tplPkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+        if (kolmoTgz) tplPkg.dependencies["@pinkaphant/kolmo"] = `file:${kolmoTgz}`;
+        if (khr3Tgz) tplPkg.dependencies["@khr3/core"] = `file:${khr3Tgz}`;
+        fs.writeFileSync(pkgPath, JSON.stringify(tplPkg, null, 2) + "\n");
+      }
+    }
     const rootPkg = {
       name: "create-kolmo-verify-workspace",
       private: true,
       workspaces: CANONICAL_TEMPLATES,
       overrides: {
         "@dimforge/rapier3d-compat": "0.19.2",
-        "@pinkaphant/ecctrl": "2.0.4-beta.11",
+        "@pinkaphant/ecctrl": "2.0.4-beta.13",
         three: "0.184.0",
+        ...(khr3Tgz ? { "@khr3/core": `file:${khr3Tgz}` } : {}),
       },
     };
     fs.writeFileSync(path.join(tmp, "package.json"), JSON.stringify(rootPkg, null, 2) + "\n");

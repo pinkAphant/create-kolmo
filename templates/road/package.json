@@ -2,10 +2,11 @@
   "name": "kolmo-road",
   "version": "0.1.0",
   "private": true,
-  "description": "Kolmo road and vehicle sandbox on @pinkaphant/kolmo, @khr3/core, @khr3/roads, and @khr3/c12.",
+  "description": "Mile High Speedway driving sandbox on @pinkaphant/kolmo, 86 R2 cars, BoxCar 3D evolution, UIKit signal HUD, WebMCP, and MCP App studio.",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "mcp": "kolmo-mcp",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
@@ -13,21 +14,24 @@
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.19.2",
     "@khr3/c12": "^0.4.0",
-    "@khr3/core": "^0.2.21",
-    "@khr3/roads": "^0.1.2",
-    "@pinkaphant/ecctrl": "2.0.4-beta.11",
-    "@pinkaphant/kolmo": "^0.15.1",
+    "@khr3/core": "^0.2.26",
+    "@khr3/roads": "^0.1.3",
+    "@pinkaphant/ecctrl": "2.0.4-beta.13",
+    "@pinkaphant/kolmo": "^0.21.0",
+    "@preact/signals-core": "^1.14.5",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.6.1",
     "@react-three/rapier": "^2.2.0",
+    "@react-three/uikit": "^1.0.78",
     "koota": "^0.6.6",
+    "maath": "^0.10.8",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "three": "0.184.0"
   },
   "overrides": {
     "@dimforge/rapier3d-compat": "0.19.2",
-    "@pinkaphant/ecctrl": "2.0.4-beta.11",
+    "@pinkaphant/ecctrl": "2.0.4-beta.13",
     "three": "0.184.0"
   },
   "devDependencies": {

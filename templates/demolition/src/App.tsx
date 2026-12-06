@@ -549,6 +549,7 @@ export default function App() {
           />
         ))}
         <Actor key={`actor-${boutId}`} ref={actorRef} view="tps" position={actorStart} />
+        <Hud />
       </Game>
 
       <div
@@ -592,7 +593,6 @@ export default function App() {
         </button>
       </div>
 
-      <Hud />
       <Radar spec={arena.radarSpec} />
     </>
   );

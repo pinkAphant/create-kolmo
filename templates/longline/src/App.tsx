@@ -164,6 +164,7 @@ export default function App() {
             kind: "vehicle",
           }}
         />
+        <Hud />
       </Game>
       <div
         style={{
@@ -190,7 +191,6 @@ export default function App() {
           000.0 km
         </span>
       </div>
-      <Hud />
       <Radar spec={radarSpec} />
     </>
   );
