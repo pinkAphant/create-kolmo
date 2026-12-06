@@ -128,11 +128,20 @@ test("anti-slop source audit: zero setState in useFrame, zero banned gradients/r
 });
 
 test("scaffolds road, tugline, longline (+ lonedrive alias), dust, demolition, and evolution cleanly", () => {
+  const listRes = spawnSync(process.execPath, [binPath, "--list"], { encoding: "utf8" });
+  assert.equal(listRes.status, 0, listRes.stderr);
+  assert.deepEqual(listRes.stdout.trim().split(/\r?\n/).sort(), [...CANONICAL_TEMPLATES].sort());
+
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "create-kolmo-cli-"));
   try {
     for (const tpl of [...CANONICAL_TEMPLATES, "lonedrive"]) {
       const target = path.join(tmp, `app-${tpl}`);
-      const args = tpl === "road" ? [binPath, target, "--no-install"] : [binPath, target, `--template=${tpl}`, "--no-install"];
+      const args =
+        tpl === "road"
+          ? [binPath, target, "--no-install"]
+          : tpl === "tugline"
+            ? [binPath, target, "-t", tpl, "--no-install"]
+            : [binPath, target, `--template=${tpl}`, "--no-install"];
       const res = spawnSync(process.execPath, args, { encoding: "utf8" });
       assert.equal(res.status, 0, `${tpl}: ${res.stderr}`);
       const pkg = JSON.parse(fs.readFileSync(path.join(target, "package.json"), "utf8"));
@@ -211,10 +220,11 @@ test("installs live dependencies in a shared temp workspace, passes tugline unit
       assert.equal(res.status, 0, `scaffold ${tpl}: ${res.stderr}`);
     }
 
+    const forceRegistry = process.env.CREATE_KOLMO_TEST_REGISTRY === "1";
     const localKolmoPkg = path.resolve(repoRoot, "../Kolmo");
-    const hasLocalKolmo = fs.existsSync(path.join(localKolmoPkg, "dist/index.js"));
+    const hasLocalKolmo = !forceRegistry && fs.existsSync(path.join(localKolmoPkg, "dist/index.js"));
     const localKhr3Pkg = path.resolve(repoRoot, "../khr3");
-    const hasLocalKhr3 = fs.existsSync(path.join(localKhr3Pkg, "dist/index.js"));
+    const hasLocalKhr3 = !forceRegistry && fs.existsSync(path.join(localKhr3Pkg, "dist/index.js"));
     const packTarball = (pkgDir, destDir) => {
       const packRes = spawnSync("npm", ["pack", "--silent", "--pack-destination", destDir], {
         cwd: pkgDir,

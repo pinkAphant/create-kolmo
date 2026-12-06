@@ -8,15 +8,20 @@ const repoRoot = path.resolve(import.meta.dirname, "..");
 const isWin = process.platform === "win32";
 const dryRun = process.argv.includes("--dry-run");
 
-function run(cmd, args, cwd = repoRoot) {
-  const res = spawnSync(cmd, args, { cwd, stdio: "inherit", shell: isWin });
+function run(cmd, args, cwd = repoRoot, extraEnv = {}) {
+  const res = spawnSync(cmd, args, {
+    cwd,
+    stdio: "inherit",
+    shell: isWin,
+    env: { ...process.env, ...extraEnv },
+  });
   if (res.status !== 0) {
     process.exit(res.status ?? 1);
   }
 }
 
-console.log("1/3 Running full create-kolmo test & 6-template build verification...");
-run("npm", ["test"]);
+console.log("1/3 Running full create-kolmo test & 6-template LIVE npm registry build verification...");
+run("npm", ["test"], repoRoot, { CREATE_KOLMO_TEST_REGISTRY: "1" });
 
 const pubArgs = ["publish", "--access", "public", ...(dryRun ? ["--dry-run"] : [])];
 

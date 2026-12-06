@@ -21,4 +21,11 @@ jobs:
           registry-url: "https://registry.npmjs.org"
       - run: npm install -g npm@latest
       - run: npm test
-      - run: npm publish --access public --ignore-scripts
+      - name: Publish to npm (skip cleanly if version already published via release:both)
+        run: |
+          PKG_VER=$(node -p "require('./package.json').version")
+          if npm view "@pinkaphant/create-kolmo@${PKG_VER}" version >/dev/null 2>&1; then
+            echo "@pinkaphant/create-kolmo@${PKG_VER} is already published on npm; skipping duplicate publish."
+          else
+            npm publish --access public --ignore-scripts
+          fi

@@ -15,7 +15,8 @@ const TEMPLATE_DIR = {
   evolution: "evolution",
 };
 
-const args = process.argv.slice(2);
+const rawArgs = process.argv.slice(2);
+const args = rawArgs[0] === "create" || rawArgs[0] === "init" ? rawArgs.slice(1) : rawArgs;
 let targetArg = "";
 let skipInstall = false;
 let template = "road";
@@ -24,14 +25,17 @@ for (let i = 0; i < args.length; i++) {
   const a = args[i];
   if (a === "--no-install" || a === "--skip-install") {
     skipInstall = true;
-  } else if (a === "--template") {
+  } else if (a === "--template" || a === "-t") {
     template = args[++i] || "";
   } else if (a.startsWith("--template=")) {
     template = a.slice("--template=".length);
+  } else if (a === "--list") {
+    console.log(CANONICAL_TEMPLATES.join("\n"));
+    process.exit(0);
   } else if (a === "-h" || a === "--help") {
     console.log(
       `Usage: npm create @pinkaphant/kolmo@latest <project-dir> [--template ${CANONICAL_TEMPLATES.join("|")}] [--no-install|--skip-install]\n` +
-      `   or: npx @pinkaphant/create-kolmo@latest <project-dir> [--template ${CANONICAL_TEMPLATES.join("|")}] [--no-install|--skip-install]`,
+      `   or: npx create-kolmo@latest <project-dir> [-t ${CANONICAL_TEMPLATES.join("|")}] [--list] [--no-install]`,
     );
     process.exit(0);
   } else if (!a.startsWith("-") && !targetArg) {
