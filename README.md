@@ -12,13 +12,13 @@ Pass `--template <name>` to pick any of the 6 templates (`road` is the default; 
 
 ## Templates
 
-### 1. `road` — Mile High Speedway Driving Game + 86 R2 Cars + BoxCar 3D Evolution ([`./templates/road`](./templates/road))
+### 1. `road` — Mile High Speedway Driving Game + Live R2 Vault + BoxCar 3D Evolution ([`./templates/road`](./templates/road))
 
 ```bash
 npm create @pinkaphant/kolmo@latest my-driving-game
 ```
 
-Default template. Generates a closed `@khr3/roads` Mile High Speedway loop (`<RoadRibbon>`), grades a `576 m` terrain pad, places a cyclotomic `@khr3/c12` `planSettlement` paddock (`<Settlement>` with Rapier revolute-hinged doors), ships all **86 tagged Cloudflare R2 cars** (`@pinkaphant/kolmo/vault`), **BoxCar 3D Evolution + 1-byte `CurveLUT` tuner** (`@pinkaphant/kolmo/cars`), walk-up `[F]` enter/exit `<Actor>` & `<Vehicle>`, UIKit + `@preact/signals-core` `<Hud>`, W3C WebMCP (`navigator.modelContext`), and `.mcp.json` / `npm run mcp` launching the interactive `ui://kolmo/studio.html` MCP App!
+Default template. Generates a closed `@khr3/roads` Mile High Speedway loop (`<RoadRibbon>`), grades a `576 m` terrain pad, places a cyclotomic `@khr3/c12` `planSettlement` paddock (`<Settlement>` with Rapier revolute-hinged doors), connects live `@khr3/assets` R2 vaults (`@pinkaphant/kolmo/vault`), **BoxCar 3D Evolution + 1-byte `CurveLUT` tuner** (`@pinkaphant/kolmo/cars`), walk-up `[E]` / `[F]` enter/exit `<Actor>` & `<Vehicle>`, `[Tab]` `<ToolgunStudio>` `[1, 1, 1]` SI Asset Gate, UIKit + `@preact/signals-core` `<Hud>`, W3C WebMCP (`navigator.modelContext`), and `.mcp.json` / `npm run mcp` launching the interactive `ui://kolmo/studio.html` MCP App!
 
 - **MCP & WebMCP Architecture**: `kolmo-mcp` runs standalone over stdio (`npm run mcp` / `.mcp.json`), while `/__kolmo_mcp` is local Vite dev middleware (`kolmoMcpBridgePlugin()`, active only when `import.meta.env.DEV` or `enableDevBridge: true`) so static production builds never spam `/__kolmo_mcp`. Browser WebMCP availability (`window.isSecureContext` & `navigator.modelContext.registerTool`) is surfaced on `window.kolmoMcp.diagnostics`.
 
