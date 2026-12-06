@@ -1,6 +1,6 @@
 {
   "name": "@pinkaphant/create-kolmo",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Scaffold a new @pinkaphant/kolmo + @khr3/core + @khr3/roads + @khr3/c12 3D physics game in one command",
   "license": "MIT",
   "type": "module",
@@ -18,7 +18,8 @@
   },
   "scripts": {
     "test": "node --test test/create-kolmo.test.mjs",
-    "pack:dry": "npm pack --dry-run"
+    "pack:dry": "npm pack --dry-run",
+    "release:both": "node scripts/publish-both.mjs"
   },
   "engines": {
     "node": ">=24"

@@ -42,7 +42,6 @@ const RING_RADIUS = 46;
 const PIT_DROP_Y = -2.2;
 const RIVAL_COUNT = 5;
 const TOTAL_CARS = 1 + RIVAL_COUNT;
-const FIXED_STEP_DT = 1 / 60;
 
 /**
  * Sunken concave `128 m` demolition derby bowl:
@@ -209,7 +208,7 @@ function DerbyReferee({
   useBeforePhysicsStep((steppingWorld) => {
     const sim = simRef.current;
     if (!sim) return;
-    const dt = steppingWorld.timestep > 0 ? steppingWorld.timestep : FIXED_STEP_DT;
+    const dt = steppingWorld.timestep > 0 ? steppingWorld.timestep : 0.016;
 
     // Auto-board the player into slot 0 once mounted at the start of each bout
     const actorEnt = kolmoWorld.queryFirst(ActorTrait);
@@ -390,20 +389,38 @@ function DerbyReferee({
         cmd.steerLeft = false;
         cmd.steerRight = false;
         cmd.brake = true;
+        cmd.throttle = 0;
         cmd.throttleUp = false;
         cmd.boost = false;
+        if (cmd.joystickL) {
+          cmd.joystickL.x = 0;
+          cmd.joystickL.y = 0;
+        }
+        if (cmd.joystickR) {
+          cmd.joystickR.x = 0;
+          cmd.joystickR.y = 0;
+        }
         vh.setMovement(cmd);
         continue;
       }
 
-      const ai = stepDerbyAutopilot(selfKin, sim.kinematics, RING_RADIUS, FIXED_STEP_DT, sim.memories[i]!, sim.aiCmd);
+      const ai = stepDerbyAutopilot(selfKin, sim.kinematics, RING_RADIUS, dt, sim.memories[i]!, sim.aiCmd);
       cmd.forward = ai.forward;
       cmd.backward = ai.backward;
       cmd.steerLeft = ai.steerLeft;
       cmd.steerRight = ai.steerRight;
       cmd.brake = ai.brake;
+      cmd.throttle = ai.boost ? 1 : 0;
       cmd.throttleUp = ai.boost;
       cmd.boost = ai.boost;
+      if (cmd.joystickL) {
+        cmd.joystickL.x = 0;
+        cmd.joystickL.y = 0;
+      }
+      if (cmd.joystickR) {
+        cmd.joystickR.x = 0;
+        cmd.joystickR.y = 0;
+      }
       vh.setMovement(cmd);
     }
 

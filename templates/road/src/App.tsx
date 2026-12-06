@@ -82,8 +82,9 @@ export default function App() {
     const lx = s0.left[0];
     const lz = s0.left[2];
     const lots = frontage(builtRoad, { spacing: 28, setback: 8 });
-    const lotA = lots[0];
-    const lotB = lots[1];
+    const clearLots = lots.filter((l) => Math.abs(l.s - 120) > 150);
+    const lotA = clearLots[0] ?? lots[0];
+    const lotB = clearLots[1] ?? lots[1];
     const spec = {
       range: 144,
       headingUp: true,

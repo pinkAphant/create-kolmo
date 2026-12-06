@@ -41,8 +41,8 @@ test("enforces shared dependency baseline, strict tsconfig, KOLMO_SINGLETON_DEDU
     const dir = path.join(templatesRoot, name);
     const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
 
-    assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.21.0", `${name}: @pinkaphant/kolmo`);
-    assert.equal(pkg.dependencies["@khr3/core"], "^0.2.26", `${name}: @khr3/core`);
+    assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.22.0", `${name}: @pinkaphant/kolmo`);
+    assert.equal(pkg.dependencies["@khr3/core"], "^0.2.27", `${name}: @khr3/core`);
     assert.equal(pkg.dependencies["@pinkaphant/ecctrl"], "2.0.4-beta.13", `${name}: @pinkaphant/ecctrl`);
     assert.equal(pkg.dependencies["@dimforge/rapier3d-compat"], "0.19.2", `${name}: @dimforge/rapier3d-compat`);
     assert.equal(pkg.dependencies["three"], "0.184.0", `${name}: three`);
@@ -137,8 +137,8 @@ test("scaffolds road, tugline, longline (+ lonedrive alias), dust, demolition, a
       assert.equal(res.status, 0, `${tpl}: ${res.stderr}`);
       const pkg = JSON.parse(fs.readFileSync(path.join(target, "package.json"), "utf8"));
       assert.equal(pkg.name, `app-${tpl}`);
-      assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.21.0");
-      assert.equal(pkg.dependencies["@khr3/core"], "^0.2.26");
+      assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.22.0");
+      assert.equal(pkg.dependencies["@khr3/core"], "^0.2.27");
     }
 
     // Verify lonedrive maps identically to longline

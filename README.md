@@ -80,3 +80,14 @@ Real-time 3D evolutionary car breeder on `@pinkaphant/kolmo/cars` (`createInitia
 
 - **Click** any row in the standings dock to lock the `maath/easing` chase camera onto that genome
 - **Space**: Pause / resume · **1** / **2** / **4**: Set simulation speed · **Inject Hex**: Splice custom `0xXXXXXXXX` gene · **Export .GLB**: Download selected KHR vehicle
+
+## Releasing (`@pinkaphant/create-kolmo` + `create-kolmo`)
+
+Publish `@khr3/core` and `@pinkaphant/kolmo` first, sync `./templates/` with `../Kolmo/templates/`, bump `"version"` in `package.json`, then run:
+
+```bash
+npm run release:both
+git add -A && git commit -m "feat(templates): Kolmo vX.Y.Z (vA.B.C)" && git tag vA.B.C && git push origin main --tags
+```
+
+`npm run release:both` ([`./scripts/publish-both.mjs`](./scripts/publish-both.mjs)) runs the full 6-template `npm test` + `tsc --noEmit` + `vite build` suite, publishes `@pinkaphant/create-kolmo`, and publishes unscoped `create-kolmo` (`npx create-kolmo@latest` / `npm create kolmo@latest`) from an isolated temp directory without mutating `package.json`.

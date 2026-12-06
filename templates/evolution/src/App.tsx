@@ -39,7 +39,6 @@ const GAUNTLET_SIZE_Z = 384;
 const GAUNTLET_ROWS_Z = 192;
 const GAUNTLET_COLS_X = 48;
 const MAX_HEAT_SECONDS = 24;
-const FIXED_STEP_DT = 1 / 60;
 
 /**
  * Builds a progressive `340 m` `+Z` climb, mogul rhythm section, and jump ramp spline on `@khr3/roads`.
@@ -182,7 +181,7 @@ function GauntletRunner({
   useBeforePhysicsStep((world) => {
     const st = stateRef.current;
     if (!st || st.bred) return;
-    const dt = FIXED_STEP_DT;
+    const dt = world.timestep > 0 ? world.timestep : 0.016;
     st.elapsedS += dt;
 
     let stalledCount = 0;
@@ -271,8 +270,17 @@ function GauntletRunner({
       cmd.steerLeft = cross < -0.045;
       cmd.steerRight = cross > 0.045;
       cmd.brake = false;
+      cmd.throttle = slot.hasBoosters ? (boostPulse ? 1 : 0) : undefined;
       cmd.throttleUp = boostPulse;
       cmd.boost = boostPulse;
+      if (cmd.joystickL) {
+        cmd.joystickL.x = 0;
+        cmd.joystickL.y = 0;
+      }
+      if (cmd.joystickR) {
+        cmd.joystickR.x = 0;
+        cmd.joystickR.y = 0;
+      }
       vh.setMovement(cmd);
     }
 
@@ -501,6 +509,7 @@ export default function App() {
               bundle={slot.bundle}
               position={slot.pose.position}
               quaternion={slot.pose.quaternion}
+              waterConfig={slot.hasBoosters ? { airThrustScale: 1 } : undefined}
               flightConfig={slot.hasBoosters ? { controlMode: "6DOF", rateP: 0, baseControlTorque: 0, linearDamping6DOF: 0 } : undefined}
               vehicleRef={(h) => {
                 vehicleRefs.current[idx] = h;
