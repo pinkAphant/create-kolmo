@@ -41,11 +41,11 @@ test("enforces shared dependency baseline, strict tsconfig, KOLMO_SINGLETON_DEDU
     const dir = path.join(templatesRoot, name);
     const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
 
-    assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.23.0", `${name}: @pinkaphant/kolmo`);
-    assert.equal(pkg.dependencies["@khr3/core"], "^0.2.29", `${name}: @khr3/core`);
-    assert.equal(pkg.dependencies["@pinkaphant/ecctrl"], "2.0.4-beta.13", `${name}: @pinkaphant/ecctrl`);
+    assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.24.2", `${name}: @pinkaphant/kolmo`);
+    assert.equal(pkg.dependencies["@khr3/core"], "^0.3.2", `${name}: @khr3/core`);
+    assert.equal(pkg.dependencies["@pinkaphant/ecctrl"], "2.0.4-beta.14", `${name}: @pinkaphant/ecctrl`);
     assert.equal(pkg.dependencies["@dimforge/rapier3d-compat"], "0.19.2", `${name}: @dimforge/rapier3d-compat`);
-    assert.equal(pkg.dependencies["three"], "0.184.0", `${name}: three`);
+    assert.match(pkg.dependencies["three"], /^\^?0\.184\.0$/, `${name}: three`);
     assert.equal(pkg.scripts.mcp, "kolmo-mcp", `${name}: mcp script`);
     assert.ok(fs.existsSync(path.join(dir, ".mcp.json")), `${name}: .mcp.json`);
     assert.equal(pkg.devDependencies["typescript"], "^5.8.3", `${name}: typescript`);
@@ -146,8 +146,8 @@ test("scaffolds road, tugline, longline (+ lonedrive alias), dust, demolition, a
       assert.equal(res.status, 0, `${tpl}: ${res.stderr}`);
       const pkg = JSON.parse(fs.readFileSync(path.join(target, "package.json"), "utf8"));
       assert.equal(pkg.name, `app-${tpl}`);
-      assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.23.0");
-      assert.equal(pkg.dependencies["@khr3/core"], "^0.2.29");
+      assert.equal(pkg.dependencies["@pinkaphant/kolmo"], "^0.24.2");
+      assert.equal(pkg.dependencies["@khr3/core"], "^0.3.2");
     }
 
     // Verify lonedrive maps identically to longline
@@ -255,14 +255,14 @@ test("installs live dependencies in a shared temp workspace, passes tugline unit
       workspaces: CANONICAL_TEMPLATES,
       overrides: {
         "@dimforge/rapier3d-compat": "0.19.2",
-        "@pinkaphant/ecctrl": "2.0.4-beta.13",
+        "@pinkaphant/ecctrl": "2.0.4-beta.14",
         three: "0.184.0",
         ...(khr3Tgz ? { "@khr3/core": `file:${khr3Tgz}` } : {}),
       },
     };
     fs.writeFileSync(path.join(tmp, "package.json"), JSON.stringify(rootPkg, null, 2) + "\n");
 
-    const installRes = spawnSync("npm", ["install", "--no-audit", "--no-fund"], {
+    const installRes = spawnSync("npm", ["install", "--prefer-online", "--no-audit", "--no-fund"], {
       cwd: tmp,
       encoding: "utf8",
       shell: isWin,

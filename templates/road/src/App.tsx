@@ -32,8 +32,8 @@ import {
   type VaultAssetEntry,
 } from "@pinkaphant/kolmo/vault";
 import { instanceBatches, planSettlement } from "@khr3/c12";
-import { disposeKhrBundle, sampleRapierHeightfield, type KhrAssetBundle } from "@khr3/core";
-import { makeTerrain, roadFromPoints, type V3 } from "@khr3/roads";
+import { disposeKhrBundle, type KhrAssetBundle } from "@khr3/core";
+import { makeTerrain, roadFromPoints, sampleRapierHeightfield, type V3 } from "@khr3/roads";
 
 interface ActiveSpawn {
   readonly id: string;
@@ -72,7 +72,7 @@ export default function App() {
       minShoulder: shoulder,
       verge: 5,
     });
-    const hf = sampleRapierHeightfield(land.height, -288, -288, 576, 576, 160);
+    const hf = sampleRapierHeightfield(land, [-288, 0, -288], 576, 160);
     const spawnPose = computeSplineSpawnPose(builtRoad, 24, 0, -0.64, 0.04);
     const s0 = builtRoad.at(24);
     const lx = s0.left?.[0] ?? 1;

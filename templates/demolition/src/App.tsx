@@ -34,7 +34,27 @@ import {
   type DerbyAutopilotMemory,
   type DerbyCarKinematics,
 } from "@pinkaphant/kolmo/cars";
-import { disposeKhrBundle, isLiveRapierBody, sampleRapierHeightfield, type KhrAssetBundle } from "@khr3/core";
+import { disposeKhrBundle, isLiveRapierBody, type KhrAssetBundle } from "@khr3/core";
+
+function sampleRapierHeightfield(
+  fn: (x: number, z: number) => number,
+  minX: number,
+  minZ: number,
+  sizeX: number,
+  sizeZ: number,
+  segments: number,
+): Float32Array {
+  const stride = segments + 1;
+  const out = new Float32Array(stride * stride);
+  for (let col = 0; col <= segments; col++) {
+    const x = minX + (col / segments) * sizeX;
+    for (let row = 0; row <= segments; row++) {
+      const z = minZ + (row / segments) * sizeZ;
+      out[col * stride + row] = fn(x, z);
+    }
+  }
+  return out;
+}
 import type { KhrVehicleJointsHandle } from "@khr3/core/vehicle";
 import type { EcctrlVehicleHandle, VehicleInput } from "@pinkaphant/ecctrl/vehicle";
 

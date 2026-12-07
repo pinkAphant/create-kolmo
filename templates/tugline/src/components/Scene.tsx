@@ -1,4 +1,4 @@
-import { PhysicsWorld } from "@khr3/core";
+import { PhysicsWorld } from "@khr3/core/react";
 import { usePhysicsClock } from "@pinkaphant/kolmo/water/react";
 import { useMemo } from "react";
 import { GRAVITY, type SeaStateId } from "../game/constants.js";

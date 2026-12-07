@@ -1,6 +1,6 @@
-# `@pinkaphant/create-kolmo`
+# `@pinkaphant/create-kolmo` (`0.9.0`)
 
-Scaffold a playable `@pinkaphant/kolmo` + `@khr3/core` 3D physics game with React 19, TypeScript, Vite, and Rapier WASM ([`./bin/create-kolmo.mjs`](./bin/create-kolmo.mjs)).
+Scaffold a playable `@pinkaphant/kolmo@^0.24.2` + `@khr3/core@^0.3.2` + `@pinkaphant/ecctrl@2.0.4-beta.14` 3D physics game with React 19, TypeScript, Vite, and Rapier WASM ([`./bin/create-kolmo.mjs`](./bin/create-kolmo.mjs)) — including 20-byte dyadic vehicle crumple (`VehicleDamageTrait`), BVH barycentric `DecalRingMesh`, 2-stage Voronoi glass fracture, and 3-stage `CLICK-CLACK` door detents.
 
 ```bash
 npm create @pinkaphant/kolmo@latest my-game -- --template road

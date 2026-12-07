@@ -19,8 +19,27 @@ import {
   type EcctrlHandle,
 } from "@pinkaphant/kolmo";
 import { instanceBatches, planSettlement } from "@khr3/c12";
-import { sampleRapierHeightfield } from "@khr3/core";
 import { frontage, roadFromPoints, type V3 } from "@khr3/roads";
+
+function sampleRapierHeightfield(
+  fn: (x: number, z: number) => number,
+  minX: number,
+  minZ: number,
+  sizeX: number,
+  sizeZ: number,
+  segments: number,
+): Float32Array {
+  const stride = segments + 1;
+  const out = new Float32Array(stride * stride);
+  for (let col = 0; col <= segments; col++) {
+    const x = minX + (col / segments) * sizeX;
+    for (let row = 0; row <= segments; row++) {
+      const z = minZ + (row / segments) * sizeZ;
+      out[col * stride + row] = fn(x, z);
+    }
+  }
+  return out;
+}
 
 const VAULT = "https://khr3.optimuspi.workers.dev/assets";
 
